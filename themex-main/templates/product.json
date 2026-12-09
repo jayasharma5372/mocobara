@@ -1,0 +1,138 @@
+{
+  "sections": {
+    "main": {
+      "type": "product",
+      "blocks": {
+        "title": {
+          "type": "title"
+        },
+        "price": {
+          "type": "price"
+        },
+        "variant_selector": {
+          "type": "variant_selector"
+        },
+        "buy_buttons": {
+          "type": "buy_buttons"
+        },
+        "description": {
+          "type": "description"
+        }
+      },
+      "block_order": ["title", "price", "variant_selector", "buy_buttons", "description"],
+      "settings": {}
+    },
+    "luggage_pdp": {
+      "type": "luggage-pdp",
+      "blocks": {
+        "highlight_1": {
+          "type": "highlight",
+          "settings": {
+            "icon": "luggage",
+            "text": "Durable, Lightweight shell"
+          }
+        },
+        "highlight_2": {
+          "type": "highlight",
+          "settings": {
+            "icon": "calendar",
+            "text": "30 Day Return Policy"
+          }
+        },
+        "highlight_3": {
+          "type": "highlight",
+          "settings": {
+            "icon": "shield",
+            "text": "3 Years Warranty"
+          }
+        },
+        "acc_dimension": {
+          "type": "accordion",
+          "settings": {
+            "heading": "Dimension"
+          }
+        },
+        "acc_description": {
+          "type": "accordion",
+          "settings": {
+            "heading": "Description",
+            "use_product_description": true
+          }
+        },
+        "acc_warranty": {
+          "type": "accordion",
+          "settings": {
+            "heading": "Warranty & Return"
+          }
+        },
+        "acc_more": {
+          "type": "accordion",
+          "settings": {
+            "heading": "More Information"
+          }
+        }
+      },
+      "block_order": [
+        "highlight_1",
+        "highlight_2",
+        "highlight_3",
+        "acc_dimension",
+        "acc_description",
+        "acc_warranty",
+        "acc_more"
+      ],
+      "settings": {}
+    },
+    "luggage_video": {
+      "type": "luggage-video",
+      "settings": {}
+    },
+    "luggage_slider": {
+      "type": "luggage-splide-slider",
+      "blocks": {
+        "slide_1": {
+          "type": "slide",
+          "settings": {
+            "heading": "Aviation-grade telescope handle",
+            "description": "This rock-steady handle guarantees super smooth strolls."
+          }
+        }
+      },
+      "block_order": ["slide_1"],
+      "settings": {}
+    },
+    "luggage_banner": {
+      "type": "luggage-banner",
+      "settings": {}
+    },
+    "luggage_compare": {
+      "type": "luggage-compare",
+      "settings": {}
+    },
+    "luggage_recently_viewed": {
+      "type": "luggage-recently-viewed",
+      "settings": {
+        "heading": "Recently Viewed"
+      }
+    },
+    "recommendations": {
+      "type": "product-recommendations",
+      "settings": {
+        "heading": "You may also like",
+        "products_count": 4,
+        "padding_top": 40,
+        "padding_bottom": 40
+      }
+    }
+  },
+  "order": [
+    "main",
+    "luggage_pdp",
+    "luggage_video",
+    "luggage_slider",
+    "luggage_banner",
+    "luggage_compare",
+    "luggage_recently_viewed",
+    "recommendations"
+  ]
+}

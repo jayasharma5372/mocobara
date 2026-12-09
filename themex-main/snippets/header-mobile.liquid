@@ -1,0 +1,228 @@
+{% doc %}
+  Mobile Horizontal Header
+
+  Renders a conventional horizontal mobile/tablet header (< 1024px) with hamburger menu,
+  brand logo, search icon, and cart icon + badge. Never displays the vertical desktop rail.
+
+  @param {object} section - The header section object
+{% enddoc %}
+
+<div
+  class="wl-header__mobile menu-mobile lg:hidden"
+  id="mobile-header"
+  style="background-color: {{ section.settings.mobile_header_bg | default: '#2b2b2b' }}; color: {{ section.settings.mobile_header_text | default: '#ffffff' }};"
+>
+  <div class="wl-header__mobile-bar">
+    <div class="wl-header__mobile-left">
+      <button
+        type="button"
+        class="menu-hamburger flex items-center justify-center p-1"
+        id="mobile-menu-trigger"
+        aria-label="{{ 'accessibility.menu' | t }}"
+        aria-expanded="false"
+      >
+        {% render 'icon-menu', size: 22 %}
+      </button>
+
+      <a href="{{ routes.root_url }}" aria-label="{{ shop.name }} - Home" class="flex items-center">
+        {%- if settings.logo != blank -%}
+          <img
+            src="{{ settings.logo | image_url: width: 220 }}"
+            alt="{{ shop.name | escape }}"
+            width="{{ settings.logo_width | default: 110 }}"
+            height="28"
+            loading="eager"
+            class="h-6 w-auto object-contain"
+          >
+        {%- else -%}
+          <span class="wl-header__mobile-logo-text">{{ shop.name }}</span>
+        {%- endif -%}
+      </a>
+    </div>
+
+    <div class="wl-header__mobile-actions">
+      <button
+        type="button"
+        class="search-trigger flex items-center justify-center p-1"
+        aria-label="{{ 'accessibility.search' | t }}"
+      >
+        {% render 'icon-search', size: 20 %}
+      </button>
+
+      <button
+        type="button"
+        class="relative flex items-center justify-center p-1"
+        aria-label="{{ 'accessibility.cart' | t }}"
+        data-cart-trigger
+      >
+        {% render 'icon-cart', size: 20 %}
+        <span
+          class="cart-item-count absolute -right-1.5 -top-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-white px-1 text-[10px] font-bold text-black"
+          data-cart-count="{{ cart.item_count }}"
+          aria-live="polite"
+          aria-atomic="true"
+          {% if cart.item_count == 0 %}
+            hidden
+          {% endif %}
+        >
+          {{ cart.item_count }}
+        </span>
+      </button>
+      <noscript>
+        <a href="{{ routes.cart_url }}" aria-label="{{ 'accessibility.cart' | t }}">
+          {% render 'icon-cart', size: 20 %}
+        </a>
+      </noscript>
+    </div>
+  </div>
+
+  {%- comment -%} Mobile menu drawer {%- endcomment -%}
+  <div
+    class="mobile-menu-drawer fixed inset-0 z-[110] hidden text-foreground"
+    id="mobile-menu-drawer"
+    aria-hidden="true"
+  >
+    <div
+      class="mobile-menu-backdrop absolute inset-0 bg-black/50 opacity-0 transition-opacity duration-300"
+      data-mobile-menu-close
+    ></div>
+
+    <div class="mobile-menu-panel absolute inset-y-0 left-0 w-full max-w-sm -translate-x-full transform bg-background transition-transform duration-300">
+      <div class="flex items-center justify-between border-b border-border px-4 py-3.5">
+        <span class="text-base font-semibold uppercase tracking-wider">{{ 'accessibility.menu' | t }}</span>
+        <button
+          type="button"
+          class="mobile-menu-close flex items-center justify-center p-1"
+          aria-label="{{ 'accessibility.close' | t }}"
+          data-mobile-menu-close
+        >
+          {% render 'icon-close', size: 20 %}
+        </button>
+      </div>
+
+      <nav class="overflow-y-auto pb-8" style="max-height: calc(100vh - 56px);" aria-label="Mobile navigation">
+        <ul class="divide-y divide-border">
+          {%- for link in linklists[section.settings.menu].links -%}
+            {%- liquid
+              assign mega_menu_block = null
+              for block in section.blocks
+                if block.type == 'mega_menu' and block.settings.menu_item == link.title
+                  assign mega_menu_block = block
+                  break
+                endif
+              endfor
+            -%}
+            <li>
+              {%- if link.links.size > 0 or mega_menu_block != null -%}
+                {%- capture menu_content -%}
+                  <div class="border-t border-border bg-background-alt/50 py-2">
+                    <ul class="space-y-1">
+                      {%- for child_link in link.links -%}
+                        {%- if child_link.links.size > 0 -%}
+                          <li class="px-4 py-2">
+                            <span class="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-muted">
+                              {{ child_link.title }}
+                            </span>
+                            <ul class="space-y-1.5">
+                              {%- for grandchild_link in child_link.links -%}
+                                <li>
+                                  <a
+                                    href="{{ grandchild_link.url }}"
+                                    class="block py-1 text-sm text-foreground transition-colors hover:opacity-70"
+                                  >
+                                    {{ grandchild_link.title }}
+                                  </a>
+                                </li>
+                              {%- endfor -%}
+                            </ul>
+                          </li>
+                        {%- else -%}
+                          <li>
+                            <a
+                              href="{{ child_link.url }}"
+                              class="block px-6 py-2 text-sm text-foreground transition-colors hover:opacity-70"
+                            >
+                              {{ child_link.title }}
+                            </a>
+                          </li>
+                        {%- endif -%}
+                      {%- endfor -%}
+                    </ul>
+
+                    {%- if mega_menu_block != null -%}
+                      {%- if mega_menu_block.settings.image_1 != blank or mega_menu_block.settings.image_2 != blank -%}
+                        <div class="grid grid-cols-2 gap-2 px-4 pt-3 pb-2">
+                          {%- if mega_menu_block.settings.image_1 != blank -%}
+                            <a
+                              href="{{ mega_menu_block.settings.image_link_1 | default: '#' }}"
+                              class="relative aspect-square overflow-hidden rounded bg-black"
+                            >
+                              <img
+                                src="{{ mega_menu_block.settings.image_1 | image_url: width: 320 }}"
+                                alt="{{ mega_menu_block.settings.image_heading_1 | default: link.title | escape }}"
+                                width="160"
+                                height="160"
+                                loading="lazy"
+                                class="h-full w-full object-cover"
+                              >
+                              {%- if mega_menu_block.settings.image_heading_1 != blank -%}
+                                <span class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent p-2 text-xs font-medium text-white">
+                                  {{ mega_menu_block.settings.image_heading_1 }}
+                                </span>
+                              {%- endif -%}
+                            </a>
+                          {%- endif -%}
+                          {%- if mega_menu_block.settings.image_2 != blank -%}
+                            <a
+                              href="{{ mega_menu_block.settings.image_link_2 | default: '#' }}"
+                              class="relative aspect-square overflow-hidden rounded bg-black"
+                            >
+                              <img
+                                src="{{ mega_menu_block.settings.image_2 | image_url: width: 320 }}"
+                                alt="{{ mega_menu_block.settings.image_heading_2 | default: link.title | escape }}"
+                                width="160"
+                                height="160"
+                                loading="lazy"
+                                class="h-full w-full object-cover"
+                              >
+                              {%- if mega_menu_block.settings.image_heading_2 != blank -%}
+                                <span class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent p-2 text-xs font-medium text-white">
+                                  {{ mega_menu_block.settings.image_heading_2 }}
+                                </span>
+                              {%- endif -%}
+                            </a>
+                          {%- endif -%}
+                        </div>
+                      {%- endif -%}
+                    {%- endif -%}
+                  </div>
+                {%- endcapture -%}
+                {% render 'accordion',
+                  title: link.title,
+                  content: menu_content,
+                  unique_id: link.handle,
+                  title_class: 'px-4 py-3.5 text-sm font-medium',
+                  icon_type: 'chevron'
+                %}
+              {%- else -%}
+                <a
+                  href="{{ link.url }}"
+                  class="block px-4 py-3.5 text-sm font-medium transition-colors hover:opacity-70"
+                >
+                  {{ link.title }}
+                </a>
+              {%- endif -%}
+            </li>
+          {%- endfor -%}
+        </ul>
+
+        <div class="border-t border-border px-4 py-3.5">
+          <a href="{{ routes.account_url }}" class="flex items-center gap-2 text-sm font-medium">
+            {% render 'icon-account', size: 18 %}
+            {{ 'accessibility.account' | t }}
+          </a>
+        </div>
+      </nav>
+    </div>
+  </div>
+</div>

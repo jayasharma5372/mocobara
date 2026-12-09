@@ -1,0 +1,20 @@
+{%- comment -%}
+  Section Rendering endpoint for fetching a single product's comparison JSON
+  (including metafields: enable_luggage_pdp, luggage_weight, luggage_capacity,
+  external_dimensions, size_guide_image).
+{%- endcomment -%}
+{%- if product != blank -%}
+  <script type="application/json" data-wl-compare-product-payload>
+    {
+      "enable_luggage_pdp": {{ product.metafields.custom.enable_luggage_pdp.value | default: false | json }},
+      "product": {% render 'wl-luggage-product-json', item_product: product %}
+    }
+  </script>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Luggage Compare Data",
+  "settings": []
+}
+{% endschema %}

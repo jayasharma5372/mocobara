@@ -1,0 +1,192 @@
+{%- liquid
+  assign should_render = true
+  if template.name == 'product' and product.metafields.custom.enable_luggage_pdp.value != true
+    assign should_render = false
+  endif
+-%}
+
+{%- if should_render -%}
+  {%- liquid
+    assign desktop_video = product.metafields.custom.pdp_video.value | default: section.settings.video
+    assign mobile_video = section.settings.mobile_video | default: desktop_video
+    assign fallback_url = section.settings.video_url_fallback
+  -%}
+
+  {%- if desktop_video != blank or fallback_url != blank -%}
+    <section
+      class="wl-video"
+      data-wl-video-section
+      data-wl-nav-auto-expand="false"
+      style="background-color: {{ section.settings.background_color }};"
+    >
+      <div class="relative w-full overflow-hidden {{ section.settings.mobile_aspect }} {{ section.settings.desktop_aspect }}">
+        {%- if desktop_video != blank -%}
+          {%- assign desktop_src = '' -%}
+          {%- for source in desktop_video.sources -%}
+            {%- if source.format == 'mp4' -%}
+              {%- assign desktop_src = source.url -%}
+              {%- break -%}
+            {%- endif -%}
+          {%- endfor -%}
+          {%- if desktop_src == blank and desktop_video.sources.first != blank -%}
+            {%- assign desktop_src = desktop_video.sources.first.url -%}
+          {%- endif -%}
+
+          {%- assign mobile_src = desktop_src -%}
+          {%- if mobile_video != blank -%}
+            {%- for source in mobile_video.sources -%}
+              {%- if source.format == 'mp4' -%}
+                {%- assign mobile_src = source.url -%}
+                {%- break -%}
+              {%- endif -%}
+            {%- endfor -%}
+          {%- endif -%}
+
+          <video
+            class="wl-video__player hidden lg:block"
+            autoplay
+            loop
+            muted
+            playsinline
+            preload="none"
+            {% if desktop_video.preview_image != blank %}
+              poster="{{ desktop_video.preview_image | image_url: width: 1440 }}"
+            {% endif %}
+            data-wl-lazy-video
+            data-video-src="{{ desktop_src }}"
+            aria-label="{{ section.settings.aria_label | default: product.title | escape }}"
+          ></video>
+
+          <video
+            class="wl-video__player block lg:hidden"
+            autoplay
+            loop
+            muted
+            playsinline
+            preload="none"
+            {% if mobile_video.preview_image != blank %}
+              poster="{{ mobile_video.preview_image | image_url: width: 768 }}"
+            {% endif %}
+            data-wl-lazy-video
+            data-video-src="{{ mobile_src }}"
+            aria-label="{{ section.settings.aria_label | default: product.title | escape }}"
+          ></video>
+        {%- elsif fallback_url != blank -%}
+          <video
+            class="wl-video__player"
+            autoplay
+            loop
+            muted
+            playsinline
+            preload="none"
+            data-wl-lazy-video
+            data-video-src="{{ fallback_url }}"
+            aria-label="{{ section.settings.aria_label | default: product.title | escape }}"
+          ></video>
+        {%- endif -%}
+      </div>
+    </section>
+
+    <script>
+      document.addEventListener('DOMContentLoaded', () => {
+        const videos = document.querySelectorAll('[data-wl-lazy-video]');
+        if (!videos.length) return;
+
+        const activateVideo = (video) => {
+          if (video.dataset.wlLoaded === 'true') return;
+          const src = video.dataset.videoSrc;
+          if (!src) return;
+          video.src = src;
+          video.dataset.wlLoaded = 'true';
+          video.muted = true;
+          video.playsInline = true;
+          const playPromise = video.play();
+          if (playPromise && typeof playPromise.catch === 'function') {
+            playPromise.catch(() => {});
+          }
+        };
+
+        if ('IntersectionObserver' in window) {
+          const observer = new IntersectionObserver(
+            (entries) => {
+              entries.forEach((entry) => {
+                if (entry.isIntersecting) {
+                  activateVideo(entry.target);
+                  observer.unobserve(entry.target);
+                }
+              });
+            },
+            { rootMargin: '250px 0px' }
+          );
+          videos.forEach((v) => observer.observe(v));
+        } else {
+          videos.forEach(activateVideo);
+        }
+      });
+    </script>
+  {%- endif -%}
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Luggage Video",
+  "tag": "section",
+  "class": "wl-luggage-video-section",
+  "settings": [
+    {
+      "type": "video",
+      "id": "video",
+      "label": "Desktop video (Shopify hosted)"
+    },
+    {
+      "type": "video",
+      "id": "mobile_video",
+      "label": "Mobile video (optional)"
+    },
+    {
+      "type": "url",
+      "id": "video_url_fallback",
+      "label": "Fallback MP4 video URL (optional)"
+    },
+    {
+      "type": "select",
+      "id": "desktop_aspect",
+      "label": "Desktop aspect ratio",
+      "options": [
+        { "value": "lg:aspect-[16/9]", "label": "16:9 Widescreen" },
+        { "value": "lg:aspect-[21/9]", "label": "21:9 Cinema" },
+        { "value": "lg:h-[620px]", "label": "Fixed 620px height" }
+      ],
+      "default": "lg:aspect-[16/9]"
+    },
+    {
+      "type": "select",
+      "id": "mobile_aspect",
+      "label": "Mobile aspect ratio",
+      "options": [
+        { "value": "aspect-[4/3]", "label": "4:3" },
+        { "value": "aspect-square", "label": "1:1 Square" },
+        { "value": "aspect-[16/9]", "label": "16:9" }
+      ],
+      "default": "aspect-[4/3]"
+    },
+    {
+      "type": "color",
+      "id": "background_color",
+      "label": "Background color",
+      "default": "#000000"
+    },
+    {
+      "type": "text",
+      "id": "aria_label",
+      "label": "Accessible description",
+      "default": "Luggage feature showcase video"
+    }
+  ],
+  "presets": [
+    {
+      "name": "Luggage Video"
+    }
+  ]
+}
+{% endschema %}

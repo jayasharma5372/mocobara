@@ -1,0 +1,900 @@
+{%- if product.metafields.custom.enable_luggage_pdp.value == true -%}
+  {%- liquid
+    assign current_variant = product.selected_or_first_available_variant
+    assign option_products = product.metafields.custom.luggage_option_products.value
+
+    assign default_piece_count = product.metafields.custom.luggage_piece_count.value | default: 1 | times: 1
+    assign default_enable_cover = product.metafields.custom.enable_cover_popup.value | default: false
+    assign default_cover_obj = product.metafields.custom.cover_popup.value
+
+    assign cover_badge = ''
+    assign cover_title = ''
+    assign cover_short = ''
+    assign cover_desc = ''
+    assign cover_rich = ''
+    assign cover_image = ''
+    assign cover_extra = ''
+
+    if default_enable_cover and default_cover_obj != blank
+      assign cover_badge = default_cover_obj.badge_text.value | default: ''
+      assign cover_title = default_cover_obj.popup_title.value | default: default_cover_obj.title.value | default: ''
+      assign cover_short = default_cover_obj.short_description.value | default: default_cover_obj.subtitle.value | default: ''
+      assign cover_desc = default_cover_obj.popup_description.value | default: default_cover_obj.description.value | default: ''
+      if default_cover_obj.rich_text != blank
+        assign cover_rich = default_cover_obj.rich_text | metafield_tag
+      elsif default_cover_obj.content != blank
+        assign cover_rich = default_cover_obj.content | metafield_tag
+      endif
+      if default_cover_obj.image.value != blank
+        assign cover_image = default_cover_obj.image.value | image_url: width: 900
+      endif
+      assign cover_extra = default_cover_obj.additional_info.value | default: ''
+    endif
+
+    assign color_option_index = -1
+    for opt in product.options_with_values
+      assign opt_lower = opt.name | downcase | strip
+      if opt_lower == 'color' or opt_lower == 'colour'
+        assign color_option_index = forloop.index0
+        break
+      endif
+    endfor
+  -%}
+
+  <section
+    class="wl-pdp"
+    id="wl-luggage-pdp"
+    data-wl-pdp-section
+    data-section-id="{{ section.id }}"
+    data-initial-product-id="{{ product.id }}"
+    data-initial-variant-id="{{ current_variant.id }}"
+    data-tag-top="{{ section.settings.default_tag_top }}"
+    data-tag-left="{{ section.settings.default_tag_left }}"
+    data-tag-rotate="{{ section.settings.default_tag_rotate }}"
+    data-tag-size="{{ section.settings.default_tag_size }}"
+    data-tag-size-mobile="{{ section.settings.default_tag_size_mobile }}"
+    data-tag-color="{{ section.settings.default_tag_color }}"
+    data-show-pay-in-4="{{ section.settings.show_pay_in_4 }}"
+  >
+    {%- comment -%} Preloaded JSON Catalog: current product + all custom.luggage_option_products {%- endcomment -%}
+    <script type="application/json" data-wl-luggage-catalog>
+      {
+        "products": [
+          {%- assign rendered_ids = ',' -%}
+          {%- assign catalog_list = '' -%}
+
+          {%- comment -%} Build deduplicated catalog starting with option products or current product {%- endcomment -%}
+          {%- capture catalog_entries -%}
+            {%- comment -%} Always include current product first {%- endcomment -%}
+            {%- assign rendered_ids = rendered_ids | append: product.id | append: ',' -%}
+            {%- render 'wl-luggage-product-json', item_product: product -%}
+
+            {%- if option_products != blank -%}
+              {%- for opt_prod in option_products -%}
+                {%- assign id_token = ',' | append: opt_prod.id | append: ',' -%}
+                {%- unless rendered_ids contains id_token -%}
+                  {%- assign rendered_ids = rendered_ids | append: opt_prod.id | append: ',' -%}
+                  ,{%- render 'wl-luggage-product-json', item_product: opt_prod -%}
+                {%- endunless -%}
+              {%- endfor -%}
+            {%- endif -%}
+          {%- endcapture -%}
+          {{ catalog_entries }}
+        ],
+        "optionProductIds": [
+          {%- if option_products != blank -%}
+            {%- for opt_prod in option_products -%}
+              {{ opt_prod.id | json }}{%- unless forloop.last -%},{%- endunless -%}
+            {%- endfor -%}
+          {%- endif -%}
+        ]
+      }
+    </script>
+
+    <div class="wl-pdp__grid">
+      {%- comment -%} LEFT COLUMN: Sticky & Independently Scrollable Gallery {%- endcomment -%}
+      <div class="wl-pdp__media-col">
+        {%- comment -%} Desktop Gallery (Hero + 2-col grid) {%- endcomment -%}
+        <div class="wl-gallery__desktop scrollbar-hide" data-wl-gallery-desktop>
+          <div class="wl-gallery__grid" data-wl-gallery-grid>
+            {%- for media in product.media -%}
+              {%- if media.media_type == 'image' -%}
+                <div
+                  class="wl-gallery__item{% if forloop.first %} wl-gallery__item--hero{% endif %}"
+                  data-wl-gallery-item
+                  data-media-id="{{ media.id }}"
+                  data-media-index="{{ forloop.index0 }}"
+                  role="button"
+                  tabindex="0"
+                  aria-label="Open full-screen image {{ forloop.index }}"
+                >
+                  <img
+                    src="{{ media | image_url: width: 1200 }}"
+                    alt="{{ media.alt | default: product.title | escape }}"
+                    width="{{ media.width | default: 1200 }}"
+                    height="{{ media.height | default: 1200 }}"
+                    loading="{% if forloop.first %}eager{% else %}lazy{% endif %}"
+                    {% if forloop.first %}
+                      fetchpriority="high"
+                    {% endif %}
+                    class="wl-gallery__img"
+                  >
+                  {%- if forloop.first -%}
+                    <div class="wl-personalize__tag-layer" data-wl-tag-layer aria-hidden="true"></div>
+                  {%- endif -%}
+                  <span class="wl-gallery__zoom-btn" aria-hidden="true">
+                    {% render 'icon-zoom', size: 15 %}
+                  </span>
+                </div>
+              {%- elsif media.media_type == 'video' -%}
+                <div class="wl-gallery__item" data-wl-gallery-item data-media-id="{{ media.id }}" data-media-index="{{ forloop.index0 }}">
+                  {{ media | video_tag: autoplay: true, loop: true, controls: false, muted: true, playsinline: true, class: 'wl-gallery__img' }}
+                </div>
+              {%- endif -%}
+            {%- endfor -%}
+          </div>
+        </div>
+
+        {%- comment -%} Mobile Carousel Gallery (< 1024px) {%- endcomment -%}
+        <div class="wl-gallery__mobile" data-wl-gallery-mobile>
+          <div class="wl-gallery__mobile-track scrollbar-hide" data-wl-mobile-track>
+            {%- for media in product.media -%}
+              {%- if media.media_type == 'image' -%}
+                <div
+                  class="wl-gallery__mobile-slide"
+                  data-wl-gallery-item
+                  data-media-id="{{ media.id }}"
+                  data-media-index="{{ forloop.index0 }}"
+                >
+                  <img
+                    src="{{ media | image_url: width: 900 }}"
+                    alt="{{ media.alt | default: product.title | escape }}"
+                    width="{{ media.width | default: 900 }}"
+                    height="{{ media.height | default: 900 }}"
+                    loading="{% if forloop.first %}eager{% else %}lazy{% endif %}"
+                    {% if forloop.first %}
+                      fetchpriority="high"
+                    {% endif %}
+                    class="wl-gallery__img"
+                  >
+                  {%- if forloop.first -%}
+                    <div class="wl-personalize__tag-layer" data-wl-tag-layer aria-hidden="true"></div>
+                  {%- endif -%}
+                </div>
+              {%- endif -%}
+            {%- endfor -%}
+          </div>
+          <div class="wl-gallery__mobile-counter" data-wl-mobile-counter>
+            1/{{ product.media.size }}
+          </div>
+        </div>
+      </div>
+
+      {%- comment -%} RIGHT COLUMN: Product Information & Purchase Controls {%- endcomment -%}
+      <div class="wl-pdp__info">
+        {%- comment -%} 5.1 Hamburger Menu Icon & Breadcrumb {%- endcomment -%}
+        <div class="wl-pdp__topbar">
+          <button
+            type="button"
+            class="wl-pdp__menu-btn"
+            data-wl-pdp-menu-trigger
+            aria-label="{{ 'accessibility.menu' | t }}"
+          >
+            {% render 'icon-menu', size: 18 %}
+          </button>
+          <a href="{{ routes.root_url }}" class="inline-flex items-center hover:text-foreground" aria-label="Home">
+            {% render 'icon-home', size: 14 %}
+          </a>
+          <span aria-hidden="true">&gt;</span>
+          <span class="truncate text-foreground" data-wl-breadcrumb-title>{{ product.title }}</span>
+        </div>
+
+        {%- comment -%} 5.2 Product Title {%- endcomment -%}
+        <h1 class="wl-pdp__title" data-wl-product-title>{{ product.title }}</h1>
+
+        {%- comment -%} 5.3 Cover Title & Popup Trigger {%- endcomment -%}
+        <div
+          class="wl-pdp__cover-wrap"
+          data-wl-cover-wrap
+          {% unless default_enable_cover and default_cover_obj != blank and cover_title != blank %}
+            hidden
+          {% endunless %}
+        >
+          <button
+            type="button"
+            class="wl-pdp__cover-btn"
+            data-wl-cover-trigger
+            aria-haspopup="dialog"
+          >
+            <span class="wl-pdp__cover-left">
+              <span class="mt-0.5 text-foreground">
+                {% render 'icon-plane', size: 18 %}
+              </span>
+              <span>
+                <span class="block">
+                  <span
+                    class="wl-pdp__cover-badge"
+                    data-wl-cover-badge
+                    {% if cover_badge == blank %}hidden{% endif %}
+                  >
+                    {{ cover_badge }}
+                  </span>
+                  <span class="wl-pdp__cover-heading" data-wl-cover-heading>{{ cover_title }}</span>
+                </span>
+                <span class="wl-pdp__cover-sub block">
+                  <span data-wl-cover-short>{{ cover_short }}</span>
+                  <span class="wl-pdp__cover-details">Details</span>
+                </span>
+              </span>
+            </span>
+            <span class="text-muted">
+              {% render 'icon-chevron-right', size: 16 %}
+            </span>
+          </button>
+        </div>
+
+        {%- comment -%} 6. Color / Personalise / Compare Tabs {%- endcomment -%}
+        <div class="wl-tabs" role="tablist" aria-label="Product customization tabs">
+          <button
+            type="button"
+            class="wl-tabs__btn is-active"
+            role="tab"
+            aria-selected="true"
+            data-wl-tab="colors"
+          >
+            Colors
+          </button>
+          <button
+            type="button"
+            class="wl-tabs__btn"
+            role="tab"
+            aria-selected="false"
+            data-wl-tab="personalize"
+          >
+            Personalise
+          </button>
+          <button
+            type="button"
+            class="wl-tabs__btn"
+            role="tab"
+            aria-selected="false"
+            data-wl-tab="compare"
+          >
+            Compare
+          </button>
+        </div>
+
+        {%- comment -%} 6.1 Color Swatches {%- endcomment -%}
+        <div
+          class="wl-swatches"
+          data-wl-swatches
+          {% if color_option_index == -1 %}hidden{% endif %}
+        >
+          {%- if color_option_index != -1 -%}
+            {%- assign color_opt = product.options_with_values[color_option_index] -%}
+            {%- assign active_color = current_variant.options[color_option_index] -%}
+            {%- for value in color_opt.values -%}
+              {%- liquid
+                assign swatch_variant = null
+                for v in product.variants
+                  if v.options[color_option_index] == value
+                    assign swatch_variant = v
+                    break
+                  endif
+                endfor
+                assign swatch_img = swatch_variant.featured_image | default: product.featured_image
+              -%}
+              <button
+                type="button"
+                class="wl-swatches__btn{% if value == active_color %} is-selected{% endif %}{% unless swatch_variant.available %} is-sold-out{% endunless %}"
+                data-wl-swatch
+                data-color-value="{{ value | escape }}"
+                aria-label="Color: {{ value | escape }}"
+                aria-pressed="{% if value == active_color %}true{% else %}false{% endif %}"
+                title="{{ value | escape }}"
+              >
+                {%- if swatch_img != blank -%}
+                  <img
+                    src="{{ swatch_img | image_url: width: 120 }}"
+                    alt="{{ value | escape }}"
+                    width="56"
+                    height="64"
+                    loading="eager"
+                  >
+                {%- endif -%}
+                {%- if value == active_color -%}
+                  <span class="wl-swatches__edit-badge" aria-hidden="true">
+                    {% render 'icon-edit', size: 10 %}
+                  </span>
+                {%- endif -%}
+              </button>
+            {%- endfor -%}
+          {%- endif -%}
+        </div>
+
+        {%- comment -%} 6.2 Inline Personalization Panel (same PDP, zero URL changes) {%- endcomment -%}
+        <div class="wl-personalize__panel" data-wl-personalize-panel hidden>
+          <div class="wl-personalize__header">
+            <label for="wl-personalize-input-{{ section.id }}" class="wl-personalize__label">
+              Personalise Luggage Tag
+            </label>
+            <span class="wl-personalize__counter" data-wl-personalize-counter>0/7</span>
+          </div>
+          <div class="wl-personalize__input-row">
+            <input
+              type="text"
+              id="wl-personalize-input-{{ section.id }}"
+              class="wl-personalize__input"
+              maxlength="7"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="ENTER NAME (MAX 7)"
+              data-wl-personalize-input
+            >
+            <button
+              type="button"
+              class="wl-personalize__clear"
+              data-wl-personalize-clear
+              hidden
+            >
+              Clear
+            </button>
+          </div>
+          <p class="wl-personalize__hint">
+            Live preview shown directly on the black luggage tag. Max 7 characters.
+          </p>
+          <p class="wl-personalize__error" data-wl-personalize-error hidden></p>
+        </div>
+
+        {%- comment -%} 7. Luggage Product Selection Options (custom.luggage_option_products) {%- endcomment -%}
+        {%- if option_products != blank -%}
+          <div class="wl-options__grid" data-wl-luggage-options>
+            {%- for opt_prod in option_products -%}
+              {%- liquid
+                assign opt_label = opt_prod.metafields.custom.luggage_option_label.value | default: opt_prod.title
+                assign opt_piece_count = opt_prod.metafields.custom.luggage_piece_count.value | default: 1
+                assign opt_thumb = opt_prod.metafields.custom.luggage_option_icon.value | default: opt_prod.featured_image
+              -%}
+              <button
+                type="button"
+                class="wl-options__card{% if opt_prod.id == product.id %} is-selected{% endif %}"
+                data-wl-option-product
+                data-product-id="{{ opt_prod.id }}"
+                data-piece-count="{{ opt_piece_count }}"
+                aria-pressed="{% if opt_prod.id == product.id %}true{% else %}false{% endif %}"
+              >
+                {%- if opt_thumb != blank -%}
+                  <img
+                    src="{{ opt_thumb | image_url: width: 120 }}"
+                    alt="{{ opt_label | escape }}"
+                    width="44"
+                    height="44"
+                    loading="eager"
+                    class="wl-options__thumb"
+                  >
+                {%- else -%}
+                  <span class="flex h-11 w-11 items-center justify-center">
+                    {% render 'icon-luggage', size: 28 %}
+                  </span>
+                {%- endif -%}
+                <span class="wl-options__name">{{ opt_label }}</span>
+              </button>
+            {%- endfor -%}
+          </div>
+        {%- endif -%}
+
+        {%- comment -%} 8. Price Display & Personalise CTA {%- endcomment -%}
+        <div class="wl-pdp__price-row">
+          <div>
+            <p class="wl-pdp__price-eyebrow">PAY IN FULL</p>
+            <div class="wl-pdp__price-main">
+              <span class="wl-pdp__price-current" data-wl-price>
+                {{ current_variant.price | money }}
+              </span>
+              <s
+                class="wl-pdp__price-compare"
+                data-wl-compare-price
+                {% unless current_variant.compare_at_price > current_variant.price %}
+                  hidden
+                {% endunless %}
+              >
+                {%- if current_variant.compare_at_price > current_variant.price -%}
+                  MRP: {{ current_variant.compare_at_price | money }}
+                {%- endif -%}
+              </s>
+            </div>
+            {%- if section.settings.tax_note != blank -%}
+              <p class="wl-pdp__tax-note">{{ section.settings.tax_note }}</p>
+            {%- endif -%}
+          </div>
+
+          {%- if section.settings.show_pay_in_4 -%}
+            <div class="text-right">
+              <p class="wl-pdp__price-eyebrow">OR PAY IN 4</p>
+              <p class="text-lg font-bold text-foreground">
+                <span data-wl-installment-price>{{ current_variant.price | divided_by: 4 | money }}</span>
+                <span class="text-xs font-medium text-muted">&times; 4</span>
+              </p>
+              {%- if section.settings.installment_note != blank -%}
+                <p class="wl-pdp__tax-note">{{ section.settings.installment_note }}</p>
+              {%- endif -%}
+            </div>
+          {%- endif -%}
+        </div>
+
+        <button
+          type="button"
+          class="wl-pdp__btn-outline"
+          data-wl-personalize-cta
+        >
+          <span data-wl-personalize-cta-label>PERSONALISE</span>
+        </button>
+
+        {%- if section.settings.show_delivery_bar -%}
+          <div class="wl-pdp__delivery-bar">
+            <span class="flex items-center gap-2">
+              {% render 'icon-truck', size: 16 %}
+              <span>{{ section.settings.delivery_text }}</span>
+            </span>
+            <a href="#wl-pincode-box" class="font-medium underline" data-wl-pincode-jump>
+              {{ section.settings.pincode_cta_label }} &gt;
+            </a>
+          </div>
+        {%- endif -%}
+
+        {%- comment -%} Add to Cart Form (Connected to Engraving Sync & Cart Drawer) {%- endcomment -%}
+        <form
+          action="{{ routes.cart_add_url }}"
+          method="post"
+          class="wl-pdp__form"
+          data-wl-atc-form
+        >
+          <input type="hidden" name="id" value="{{ current_variant.id }}" data-wl-variant-id>
+          <input type="hidden" name="quantity" value="1">
+          <input type="hidden" value="{{ default_piece_count }}" data-wl-piece-count>
+
+          <button
+            type="submit"
+            class="wl-pdp__btn-atc"
+            data-wl-atc-btn
+            {% unless current_variant.available %}
+              disabled
+            {% endunless %}
+          >
+            <span data-wl-atc-text>
+              {%- if current_variant.available -%}
+                ADD TO CART
+              {%- else -%}
+                SOLD OUT
+              {%- endif -%}
+            </span>
+            <span class="hidden" data-wl-atc-spinner>
+              {% render 'icon-spinner', size: 18, class: 'text-white' %}
+            </span>
+          </button>
+          <p class="mt-2 text-xs text-error" data-wl-atc-error hidden></p>
+        </form>
+
+        {%- comment -%} Pincode Check Box (optional, matches mobile/desktop design) {%- endcomment -%}
+        {%- if section.settings.show_pincode_checker -%}
+          <div id="wl-pincode-box" class="mt-5 rounded border border-border p-3.5">
+            <p class="mb-2 text-xs font-semibold text-foreground">{{ section.settings.pincode_heading }}</p>
+            <div class="flex gap-2">
+              <input
+                type="text"
+                inputmode="numeric"
+                maxlength="6"
+                placeholder="Enter your pincode"
+                class="h-9 flex-1 rounded border border-border px-3 text-xs focus:border-foreground focus:outline-none"
+                data-wl-pincode-input
+              >
+              <button
+                type="button"
+                class="h-9 rounded border border-border px-4 text-xs font-semibold text-foreground hover:border-foreground"
+                data-wl-pincode-check
+              >
+                Check
+              </button>
+            </div>
+            <p class="mt-1.5 text-xs text-muted" data-wl-pincode-result hidden></p>
+          </div>
+        {%- endif -%}
+
+        {%- comment -%} Trust Highlights {%- endcomment -%}
+        {%- assign highlight_blocks = section.blocks | where: 'type', 'highlight' -%}
+        {%- if highlight_blocks.size > 0 -%}
+          <div class="wl-pdp__highlights">
+            {%- for block in highlight_blocks -%}
+              <div class="wl-pdp__highlight-item" {{ block.shopify_attributes }}>
+                <span class="text-foreground">
+                  {%- case block.settings.icon -%}
+                    {%- when 'calendar' -%}
+                      {% render 'icon-calendar', size: 18 %}
+                    {%- when 'shield' -%}
+                      {% render 'icon-shield-check', size: 18 %}
+                    {%- else -%}
+                      {% render 'icon-luggage', size: 18 %}
+                  {%- endcase -%}
+                </span>
+                <span>{{ block.settings.text }}</span>
+              </div>
+            {%- endfor -%}
+          </div>
+        {%- endif -%}
+
+        {%- comment -%} 9. Accordion Blocks (Customizable via Theme Editor / Product Description) {%- endcomment -%}
+        {%- assign accordion_blocks = section.blocks | where: 'type', 'accordion' -%}
+        {%- if accordion_blocks.size > 0 -%}
+          <div class="wl-pdp__accordions" data-wl-accordions>
+            {%- for block in accordion_blocks -%}
+              {%- liquid
+                assign acc_content = block.settings.content
+                if block.settings.use_product_description and product.description != blank
+                  assign acc_content = product.description
+                endif
+              -%}
+              <div class="wl-pdp__accordion-item" {{ block.shopify_attributes }} data-accordion>
+                <button
+                  type="button"
+                  class="wl-pdp__accordion-trigger"
+                  aria-expanded="false"
+                  aria-controls="wl-acc-{{ block.id }}"
+                  data-accordion-trigger
+                >
+                  <span>{{ block.settings.heading }}</span>
+                  <span
+                    class="transition-transform duration-200"
+                    data-accordion-icon
+                    data-accordion-icon-type="chevron"
+                  >
+                    {% render 'icon-chevron-down', size: 16 %}
+                  </span>
+                </button>
+                <div
+                  id="wl-acc-{{ block.id }}"
+                  class="accordion__content max-h-0 overflow-hidden transition-all duration-300"
+                  data-accordion-content
+                  aria-hidden="true"
+                >
+                  <div
+                    class="wl-pdp__accordion-body prose max-w-none"
+                    {% if block.settings.use_product_description %}
+                      data-wl-dynamic-description
+                    {% endif %}
+                  >
+                    {{ acc_content }}
+                  </div>
+                </div>
+              </div>
+            {%- endfor -%}
+          </div>
+        {%- endif -%}
+      </div>
+    </div>
+
+    {%- comment -%} Mobile Sticky Bottom CTA Bar (< 1024px) {%- endcomment -%}
+    <div class="wl-pdp__mobile-sticky">
+      {%- if section.settings.show_delivery_bar -%}
+        <div class="mb-2 flex items-center justify-between text-[11px] text-foreground">
+          <span class="flex items-center gap-1.5 truncate">
+            {% render 'icon-truck', size: 14 %}
+            <span>{{ section.settings.delivery_text }}</span>
+          </span>
+          <a href="#wl-pincode-box" class="flex-shrink-0 font-semibold underline" data-wl-pincode-jump>
+            {{ section.settings.pincode_cta_label }} &gt;
+          </a>
+        </div>
+      {%- endif -%}
+      <button
+        type="button"
+        class="wl-pdp__btn-atc"
+        data-wl-mobile-atc-trigger
+        {% unless current_variant.available %}
+          disabled
+        {% endunless %}
+      >
+        <span data-wl-atc-text>
+          {%- if current_variant.available -%}
+            ADD TO CART
+          {%- else -%}
+            SOLD OUT
+          {%- endif -%}
+        </span>
+      </button>
+    </div>
+
+    {%- comment -%} 4.2 Full-Screen Image Carousel Lightbox Popup {%- endcomment -%}
+    <div
+      class="wl-lightbox"
+      data-wl-lightbox
+      role="dialog"
+      aria-modal="true"
+      aria-label="Product image gallery"
+      hidden
+    >
+      <div class="wl-lightbox__backdrop" data-wl-lightbox-close></div>
+      <div class="wl-lightbox__dialog">
+        <button
+          type="button"
+          class="wl-lightbox__close"
+          data-wl-lightbox-close
+          aria-label="{{ 'accessibility.close' | t }}"
+        >
+          {% render 'icon-close', size: 20 %}
+        </button>
+
+        <button
+          type="button"
+          class="wl-lightbox__nav wl-lightbox__nav--prev"
+          data-wl-lightbox-prev
+          aria-label="Previous image"
+        >
+          {% render 'icon-arrow-left', size: 20 %}
+        </button>
+
+        <div class="wl-lightbox__stage">
+          <img src="" alt="" class="wl-lightbox__img" data-wl-lightbox-img>
+        </div>
+
+        <button
+          type="button"
+          class="wl-lightbox__nav wl-lightbox__nav--next"
+          data-wl-lightbox-next
+          aria-label="Next image"
+        >
+          {% render 'icon-arrow-right', size: 20 %}
+        </button>
+
+        <p class="wl-lightbox__counter" data-wl-lightbox-counter>1 / 1</p>
+      </div>
+    </div>
+
+    {%- comment -%} 5.3 Cover Information Metaobject Popup Modal {%- endcomment -%}
+    <div
+      class="wl-modal"
+      data-wl-cover-modal
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="wl-cover-modal-title"
+      hidden
+    >
+      <div class="wl-modal__backdrop" data-wl-cover-close></div>
+      <div class="wl-modal__dialog">
+        <div class="mb-4 flex items-start justify-between gap-4">
+          <div>
+            <span
+              class="wl-pdp__cover-badge mb-2"
+              data-wl-modal-badge
+              {% if cover_badge == blank %}hidden{% endif %}
+            >
+              {{ cover_badge }}
+            </span>
+            <h2 id="wl-cover-modal-title" class="text-xl font-semibold text-foreground" data-wl-modal-title>
+              {{ cover_title }}
+            </h2>
+          </div>
+          <button
+            type="button"
+            class="flex h-8 w-8 items-center justify-center rounded-full border border-border text-foreground hover:bg-background-alt"
+            data-wl-cover-close
+            aria-label="{{ 'accessibility.close' | t }}"
+          >
+            {% render 'icon-close', size: 18 %}
+          </button>
+        </div>
+
+        <div class="mb-4 overflow-hidden rounded" data-wl-modal-image-wrap {% if cover_image == blank %}hidden{% endif %}>
+          <img
+            src="{{ cover_image }}"
+            alt="{{ cover_title | escape }}"
+            width="500"
+            height="320"
+            loading="lazy"
+            class="h-auto w-full object-cover"
+            data-wl-modal-image
+          >
+        </div>
+
+        <p class="mb-3 text-sm leading-relaxed text-body" data-wl-modal-desc {% if cover_desc == blank %}hidden{% endif %}>
+          {{ cover_desc }}
+        </p>
+
+        <div class="prose max-w-none text-sm text-body" data-wl-modal-rich {% if cover_rich == blank %}hidden{% endif %}>
+          {{ cover_rich }}
+        </div>
+
+        <p
+          class="mt-4 rounded bg-background-alt p-3 text-xs text-mid"
+          data-wl-modal-extra
+          {% if cover_extra == blank %}hidden{% endif %}
+        >
+          {{ cover_extra }}
+        </p>
+      </div>
+    </div>
+    <template data-wl-icon-zoom>{% render 'icon-zoom', size: 15 %}</template>
+    <template data-wl-icon-edit>{% render 'icon-edit', size: 10 %}</template>
+  </section>
+
+  <script src="{{ 'luggage-pdp.js' | asset_url }}" defer></script>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Luggage PDP",
+  "tag": "section",
+  "class": "wl-luggage-pdp-section",
+  "settings": [
+    {
+      "type": "header",
+      "content": "Pricing & Delivery Display"
+    },
+    {
+      "type": "text",
+      "id": "tax_note",
+      "label": "Tax note",
+      "default": "Incl. of all taxes"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_pay_in_4",
+      "label": "Show 4-installment estimate",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "installment_note",
+      "label": "Installment subtext",
+      "default": "0% interest"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_delivery_bar",
+      "label": "Show delivery bar",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "delivery_text",
+      "label": "Delivery bar text",
+      "default": "Free Express Delivery across India"
+    },
+    {
+      "type": "text",
+      "id": "pincode_cta_label",
+      "label": "Pincode link label",
+      "default": "Check pincode"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_pincode_checker",
+      "label": "Show pincode checker box",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "pincode_heading",
+      "label": "Pincode box heading",
+      "default": "Check delivery"
+    },
+    {
+      "type": "header",
+      "content": "Default Personalization Tag Overlay"
+    },
+    {
+      "type": "paragraph",
+      "content": "Default percentage coordinates for the black luggage tag preview. Can be overridden per product via custom.personalize_tag_coords metafield."
+    },
+    {
+      "type": "range",
+      "id": "default_tag_top",
+      "label": "Tag vertical position (%)",
+      "min": 5,
+      "max": 95,
+      "step": 1,
+      "default": 43,
+      "unit": "%"
+    },
+    {
+      "type": "range",
+      "id": "default_tag_left",
+      "label": "Tag horizontal position (%)",
+      "min": 5,
+      "max": 95,
+      "step": 1,
+      "default": 66,
+      "unit": "%"
+    },
+    {
+      "type": "range",
+      "id": "default_tag_rotate",
+      "label": "Tag rotation (degrees)",
+      "min": -45,
+      "max": 45,
+      "step": 1,
+      "default": 0,
+      "unit": "deg"
+    },
+    {
+      "type": "text",
+      "id": "default_tag_size",
+      "label": "Desktop preview font size (CSS unit)",
+      "default": "1.05vw"
+    },
+    {
+      "type": "text",
+      "id": "default_tag_size_mobile",
+      "label": "Mobile preview font size (CSS unit)",
+      "default": "2.4vw"
+    },
+    {
+      "type": "color",
+      "id": "default_tag_color",
+      "label": "Engraving preview text color",
+      "default": "#e5c158"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "highlight",
+      "name": "Trust highlight",
+      "settings": [
+        {
+          "type": "select",
+          "id": "icon",
+          "label": "Icon",
+          "options": [
+            { "value": "luggage", "label": "Luggage" },
+            { "value": "calendar", "label": "Calendar" },
+            { "value": "shield", "label": "Warranty check" }
+          ],
+          "default": "luggage"
+        },
+        {
+          "type": "text",
+          "id": "text",
+          "label": "Text",
+          "default": "Durable, Lightweight shell"
+        }
+      ]
+    },
+    {
+      "type": "accordion",
+      "name": "Accordion",
+      "settings": [
+        {
+          "type": "text",
+          "id": "heading",
+          "label": "Heading",
+          "default": "Dimension"
+        },
+        {
+          "type": "richtext",
+          "id": "content",
+          "label": "Content"
+        },
+        {
+          "type": "checkbox",
+          "id": "use_product_description",
+          "label": "Use product description automatically",
+          "default": false
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Luggage PDP",
+      "blocks": [
+        { "type": "highlight", "settings": { "icon": "luggage", "text": "Durable, Lightweight shell" } },
+        { "type": "highlight", "settings": { "icon": "calendar", "text": "30 Day Return Policy" } },
+        { "type": "highlight", "settings": { "icon": "shield", "text": "3 Years Warranty" } },
+        { "type": "accordion", "settings": { "heading": "Dimension" } },
+        { "type": "accordion", "settings": { "heading": "Description", "use_product_description": true } },
+        { "type": "accordion", "settings": { "heading": "Warranty & Return" } },
+        { "type": "accordion", "settings": { "heading": "More Information" } }
+      ]
+    }
+  ]
+}
+{% endschema %}

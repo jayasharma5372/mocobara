@@ -1,0 +1,106 @@
+{% doc %}
+  Luggage Product JSON Serializer
+
+  Outputs a single JSON object representing a luggage product, its variants,
+  media, cover popup metaobject, personalization tag coordinates, and comparison metafields.
+
+  @param {product} item_product - Shopify product object (required)
+{% enddoc %}
+
+{%- liquid
+  assign p = item_product
+  assign piece_count = p.metafields.custom.luggage_piece_count.value | default: 1 | times: 1
+  assign enable_cover = p.metafields.custom.enable_cover_popup.value | default: false
+  assign cover_obj = p.metafields.custom.cover_popup.value
+
+  assign cover_badge = ''
+  assign cover_title = ''
+  assign cover_short = ''
+  assign cover_desc = ''
+  assign cover_rich = ''
+  assign cover_image = ''
+  assign cover_extra = ''
+
+  if enable_cover and cover_obj != blank
+    assign cover_badge = cover_obj.badge_text.value | default: ''
+    assign cover_title = cover_obj.popup_title.value | default: cover_obj.title.value | default: ''
+    assign cover_short = cover_obj.short_description.value | default: cover_obj.subtitle.value | default: ''
+    assign cover_desc = cover_obj.popup_description.value | default: cover_obj.description.value | default: ''
+    if cover_obj.rich_text != blank
+      assign cover_rich = cover_obj.rich_text | metafield_tag
+    elsif cover_obj.content != blank
+      assign cover_rich = cover_obj.content | metafield_tag
+    endif
+    if cover_obj.image.value != blank
+      assign cover_image = cover_obj.image.value | image_url: width: 900
+    endif
+    assign cover_extra = cover_obj.additional_info.value | default: ''
+  endif
+
+  assign size_guide_img_url = ''
+  assign size_guide_alt = p.title
+  if p.metafields.custom.size_guide_image.value != blank
+    assign size_guide_img_url = p.metafields.custom.size_guide_image.value | image_url: width: 700
+    assign size_guide_alt = p.metafields.custom.size_guide_image.value.alt | default: p.title
+  endif
+-%}
+{
+  "id": {{ p.id | json }},
+  "handle": {{ p.handle | json }},
+  "title": {{ p.title | json }},
+  "url": {{ p.url | json }},
+  "description": {{ p.description | json }},
+  "featured_image": {% if p.featured_image %}{{ p.featured_image | image_url: width: 700 | json }}{% else %}""{% endif %},
+  "piece_count": {{ piece_count | json }},
+  "option_label": {{ p.metafields.custom.luggage_option_label.value | default: p.title | json }},
+  "enable_cover_popup": {{ enable_cover | json }},
+  "cover_popup": {
+    "badge": {{ cover_badge | json }},
+    "title": {{ cover_title | json }},
+    "short_description": {{ cover_short | json }},
+    "description": {{ cover_desc | json }},
+    "rich_text": {{ cover_rich | json }},
+    "image": {{ cover_image | json }},
+    "additional_info": {{ cover_extra | json }}
+  },
+  "tag_coords": {{ p.metafields.custom.personalize_tag_coords.value | default: null | json }},
+  "compare": {
+    "weight": {{ p.metafields.custom.luggage_weight.value | default: '' | json }},
+    "capacity": {{ p.metafields.custom.luggage_capacity.value | default: '' | json }},
+    "external_dimensions": {{ p.metafields.custom.external_dimensions.value | default: '' | json }},
+    "size_guide_image": {{ size_guide_img_url | json }},
+    "size_guide_alt": {{ size_guide_alt | json }}
+  },
+  "options": {{ p.options_with_values | json }},
+  "variants": [
+    {%- for variant in p.variants -%}
+      {
+        "id": {{ variant.id | json }},
+        "title": {{ variant.title | json }},
+        "available": {{ variant.available | json }},
+        "options": {{ variant.options | json }},
+        "price": {{ variant.price | json }},
+        "compare_at_price": {{ variant.compare_at_price | default: 0 | json }},
+        "price_formatted": {{ variant.price | money | strip_html | json }},
+        "compare_at_price_formatted": {% if variant.compare_at_price %}{{ variant.compare_at_price | money | strip_html | json }}{% else %}null{% endif %},
+        "installment_formatted": {{ variant.price | divided_by: 4 | money | strip_html | json }},
+        "featured_media_id": {% if variant.featured_media %}{{ variant.featured_media.id | json }}{% else %}null{% endif %},
+        "image": {% if variant.featured_image %}{{ variant.featured_image | image_url: width: 500 | json }}{% elsif p.featured_image %}{{ p.featured_image | image_url: width: 500 | json }}{% else %}""{% endif %}
+      }{%- unless forloop.last -%},{%- endunless -%}
+    {%- endfor -%}
+  ],
+  "media": [
+    {%- for media in p.media -%}
+      {
+        "id": {{ media.id | json }},
+        "media_type": {{ media.media_type | json }},
+        "alt": {{ media.alt | default: p.title | json }},
+        "width": {{ media.width | default: 1200 | json }},
+        "height": {{ media.height | default: 1200 | json }},
+        "src_desktop": {% if media.media_type == 'image' %}{{ media | image_url: width: 1200 | json }}{% else %}""{% endif %},
+        "src_mobile": {% if media.media_type == 'image' %}{{ media | image_url: width: 900 | json }}{% else %}""{% endif %},
+        "src_lightbox": {% if media.media_type == 'image' %}{{ media | image_url: width: 1600 | json }}{% else %}""{% endif %}
+      }{%- unless forloop.last -%},{%- endunless -%}
+    {%- endfor -%}
+  ]
+}

@@ -1,0 +1,346 @@
+{%- liquid
+  assign should_render = true
+  if template.name == 'product' and product.metafields.custom.enable_luggage_pdp.value != true
+    assign should_render = false
+  endif
+-%}
+
+{%- if should_render -%}
+  {%- style -%}
+    #wl-banner-{{ section.id }} {
+      --wl-banner-bg-mobile: {{ section.settings.bg_color_mobile }};
+      --wl-banner-bg-desktop: {{ section.settings.bg_color_desktop }};
+      --wl-banner-h-mobile: {{ section.settings.heading_size_mobile }}px;
+      --wl-banner-h-desktop: {{ section.settings.heading_size_desktop }}px;
+      --wl-banner-d-mobile: {{ section.settings.desc_size_mobile }}px;
+      --wl-banner-d-desktop: {{ section.settings.desc_size_desktop }}px;
+      --wl-banner-title-color-mobile: {{ section.settings.heading_color_mobile }};
+      --wl-banner-title-color-desktop: {{ section.settings.heading_color_desktop }};
+      --wl-banner-desc-color-mobile: {{ section.settings.desc_color_mobile }};
+      --wl-banner-desc-color-desktop: {{ section.settings.desc_color_desktop }};
+      --wl-banner-align-mobile: {{ section.settings.align_mobile }};
+      --wl-banner-align-desktop: {{ section.settings.align_desktop }};
+      --wl-banner-pt-mobile: {{ section.settings.padding_top_mobile }}px;
+      --wl-banner-pb-mobile: {{ section.settings.padding_bottom_mobile }}px;
+      --wl-banner-pt-desktop: {{ section.settings.padding_top_desktop }}px;
+      --wl-banner-pb-desktop: {{ section.settings.padding_bottom_desktop }}px;
+      --wl-banner-btn-bg-mobile: {{ section.settings.button_bg_mobile }};
+      --wl-banner-btn-bg-desktop: {{ section.settings.button_bg_desktop }};
+      --wl-banner-btn-text-mobile: {{ section.settings.button_text_color_mobile }};
+      --wl-banner-btn-text-desktop: {{ section.settings.button_text_color_desktop }};
+    }
+
+    {%- if section.settings.bg_image_mobile != blank -%}
+      #wl-banner-{{ section.id }} {
+        background-image: url('{{ section.settings.bg_image_mobile | image_url: width: 900 }}');
+        background-size: cover;
+        background-position: center;
+      }
+    {%- endif -%}
+
+    @media (min-width: 1024px) {
+      {%- if section.settings.bg_image_desktop != blank -%}
+        #wl-banner-{{ section.id }} {
+          background-image: url('{{ section.settings.bg_image_desktop | image_url: width: 1600 }}');
+          background-size: cover;
+          background-position: center;
+        }
+      {%- else -%}
+        #wl-banner-{{ section.id }} {
+          background-image: none;
+        }
+      {%- endif -%}
+    }
+
+    #wl-banner-{{ section.id }} .wl-banner__cta {
+      background-color: var(--wl-banner-btn-bg-mobile);
+      color: var(--wl-banner-btn-text-mobile);
+    }
+
+    @media (min-width: 1024px) {
+      #wl-banner-{{ section.id }} .wl-banner__cta {
+        background-color: var(--wl-banner-btn-bg-desktop);
+        color: var(--wl-banner-btn-text-desktop);
+      }
+    }
+  {%- endstyle -%}
+
+  <section
+    id="wl-banner-{{ section.id }}"
+    class="wl-banner"
+    data-wl-nav-auto-expand="true"
+  >
+    <div class="mx-auto max-w-5xl">
+      <div class="flex flex-wrap items-end justify-center gap-4 lg:gap-6">
+        {%- if section.settings.badge_image != blank -%}
+          <img
+            src="{{ section.settings.badge_image | image_url: width: 320 }}"
+            alt="{{ section.settings.heading | escape }}"
+            width="120"
+            height="140"
+            loading="lazy"
+            class="h-24 w-auto object-contain lg:h-36"
+          >
+        {%- elsif section.settings.badge_number != blank -%}
+          <div class="inline-flex flex-col overflow-hidden rounded border-2 border-black bg-black text-white shadow-sm">
+            <span class="block h-3 w-full bg-white lg:h-4"></span>
+            <span class="px-4 py-2 text-4xl font-bold leading-none tracking-tight lg:px-6 lg:py-3 lg:text-6xl">
+              {{ section.settings.badge_number }}
+            </span>
+          </div>
+        {%- endif -%}
+
+        {%- if section.settings.heading != blank -%}
+          <h2 class="wl-banner__heading">{{ section.settings.heading }}</h2>
+        {%- endif -%}
+      </div>
+
+      {%- if section.settings.description != blank -%}
+        <p class="wl-banner__desc mx-auto max-w-xl">{{ section.settings.description }}</p>
+      {%- endif -%}
+
+      {%- if section.settings.button_text != blank and section.settings.button_link != blank -%}
+        <div class="mt-6">
+          <a
+            href="{{ section.settings.button_link }}"
+            class="wl-banner__cta inline-flex items-center justify-center rounded px-6 py-3 text-xs font-bold uppercase tracking-wider transition-opacity hover:opacity-90"
+          >
+            {{ section.settings.button_text }}
+          </a>
+        </div>
+      {%- endif -%}
+    </div>
+  </section>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Luggage Custom Banner",
+  "tag": "section",
+  "class": "wl-luggage-banner-section",
+  "settings": [
+    {
+      "type": "header",
+      "content": "Content"
+    },
+    {
+      "type": "text",
+      "id": "badge_number",
+      "label": "Badge number (optional)",
+      "default": "30"
+    },
+    {
+      "type": "image_picker",
+      "id": "badge_image",
+      "label": "Custom badge image (overrides badge number)"
+    },
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "default": "days trial"
+    },
+    {
+      "type": "textarea",
+      "id": "description",
+      "label": "Description",
+      "default": "Try out your luggage for 30 days. If you still feel it's not the one for you, return it for a full refund."
+    },
+    {
+      "type": "text",
+      "id": "button_text",
+      "label": "Button text"
+    },
+    {
+      "type": "url",
+      "id": "button_link",
+      "label": "Button link"
+    },
+    {
+      "type": "header",
+      "content": "Desktop Appearance"
+    },
+    {
+      "type": "color",
+      "id": "bg_color_desktop",
+      "label": "Desktop background color",
+      "default": "#ffd000"
+    },
+    {
+      "type": "image_picker",
+      "id": "bg_image_desktop",
+      "label": "Desktop background image"
+    },
+    {
+      "type": "color",
+      "id": "heading_color_desktop",
+      "label": "Desktop heading color",
+      "default": "#111111"
+    },
+    {
+      "type": "color",
+      "id": "desc_color_desktop",
+      "label": "Desktop description color",
+      "default": "#111111"
+    },
+    {
+      "type": "range",
+      "id": "heading_size_desktop",
+      "label": "Desktop heading font size",
+      "min": 24,
+      "max": 96,
+      "step": 2,
+      "default": 64,
+      "unit": "px"
+    },
+    {
+      "type": "range",
+      "id": "desc_size_desktop",
+      "label": "Desktop description font size",
+      "min": 12,
+      "max": 28,
+      "step": 1,
+      "default": 16,
+      "unit": "px"
+    },
+    {
+      "type": "color",
+      "id": "button_bg_desktop",
+      "label": "Desktop button background",
+      "default": "#111111"
+    },
+    {
+      "type": "color",
+      "id": "button_text_color_desktop",
+      "label": "Desktop button text color",
+      "default": "#ffffff"
+    },
+    {
+      "type": "select",
+      "id": "align_desktop",
+      "label": "Desktop text alignment",
+      "options": [
+        { "value": "left", "label": "Left" },
+        { "value": "center", "label": "Center" },
+        { "value": "right", "label": "Right" }
+      ],
+      "default": "center"
+    },
+    {
+      "type": "range",
+      "id": "padding_top_desktop",
+      "label": "Desktop padding top",
+      "min": 16,
+      "max": 140,
+      "step": 4,
+      "default": 64,
+      "unit": "px"
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom_desktop",
+      "label": "Desktop padding bottom",
+      "min": 16,
+      "max": 140,
+      "step": 4,
+      "default": 64,
+      "unit": "px"
+    },
+    {
+      "type": "header",
+      "content": "Mobile Appearance"
+    },
+    {
+      "type": "color",
+      "id": "bg_color_mobile",
+      "label": "Mobile background color",
+      "default": "#ffd000"
+    },
+    {
+      "type": "image_picker",
+      "id": "bg_image_mobile",
+      "label": "Mobile background image"
+    },
+    {
+      "type": "color",
+      "id": "heading_color_mobile",
+      "label": "Mobile heading color",
+      "default": "#111111"
+    },
+    {
+      "type": "color",
+      "id": "desc_color_mobile",
+      "label": "Mobile description color",
+      "default": "#111111"
+    },
+    {
+      "type": "range",
+      "id": "heading_size_mobile",
+      "label": "Mobile heading font size",
+      "min": 20,
+      "max": 60,
+      "step": 2,
+      "default": 36,
+      "unit": "px"
+    },
+    {
+      "type": "range",
+      "id": "desc_size_mobile",
+      "label": "Mobile description font size",
+      "min": 12,
+      "max": 22,
+      "step": 1,
+      "default": 14,
+      "unit": "px"
+    },
+    {
+      "type": "color",
+      "id": "button_bg_mobile",
+      "label": "Mobile button background",
+      "default": "#111111"
+    },
+    {
+      "type": "color",
+      "id": "button_text_color_mobile",
+      "label": "Mobile button text color",
+      "default": "#ffffff"
+    },
+    {
+      "type": "select",
+      "id": "align_mobile",
+      "label": "Mobile text alignment",
+      "options": [
+        { "value": "left", "label": "Left" },
+        { "value": "center", "label": "Center" },
+        { "value": "right", "label": "Right" }
+      ],
+      "default": "center"
+    },
+    {
+      "type": "range",
+      "id": "padding_top_mobile",
+      "label": "Mobile padding top",
+      "min": 16,
+      "max": 100,
+      "step": 4,
+      "default": 44,
+      "unit": "px"
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom_mobile",
+      "label": "Mobile padding bottom",
+      "min": 16,
+      "max": 100,
+      "step": 4,
+      "default": 44,
+      "unit": "px"
+    }
+  ],
+  "presets": [
+    {
+      "name": "Luggage Custom Banner"
+    }
+  ]
+}
+{% endschema %}
