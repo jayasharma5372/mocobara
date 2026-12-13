@@ -9,7 +9,33 @@
 
 {%- liquid
   assign p = item_product
+  assign luggage_type = p.metafields.custom.luggage_product_type.value | default: '' | downcase | strip
   assign piece_count = p.metafields.custom.luggage_piece_count.value | default: 1 | times: 1
+
+  assign engraving_price = 400
+  case luggage_type
+    when 'luggage_single', 'single', '1'
+      assign engraving_price = 400
+      assign piece_count = 1
+    when 'luggage_set_2', 'set_of_2', '2'
+      assign engraving_price = 800
+      assign piece_count = 2
+    when 'luggage_set_3', 'set_of_3', '3'
+      assign engraving_price = 1200
+      assign piece_count = 3
+    else
+      if piece_count == 3
+        assign engraving_price = 1200
+      elsif piece_count == 2
+        assign engraving_price = 800
+      endif
+  endcase
+
+  assign enable_personalisation = true
+  if p.metafields.custom.enable_personalisation.value == false or p.metafields.custom.enable_personalization.value == false
+    assign enable_personalisation = false
+  endif
+
   assign enable_cover = p.metafields.custom.enable_cover_popup.value | default: false
   assign cover_obj = p.metafields.custom.cover_popup.value
 
@@ -51,7 +77,10 @@
   "url": {{ p.url | json }},
   "description": {{ p.description | json }},
   "featured_image": {% if p.featured_image %}{{ p.featured_image | image_url: width: 700 | json }}{% else %}""{% endif %},
+  "luggage_product_type": {{ luggage_type | json }},
   "piece_count": {{ piece_count | json }},
+  "engraving_price": {{ engraving_price | json }},
+  "enable_personalisation": {{ enable_personalisation | json }},
   "option_label": {{ p.metafields.custom.luggage_option_label.value | default: p.title | json }},
   "enable_cover_popup": {{ enable_cover | json }},
   "cover_popup": {

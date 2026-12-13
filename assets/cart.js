@@ -92,20 +92,12 @@ document.addEventListener('DOMContentLoaded', () => {
     _executingMutations++;
     try {
       const data = await CartAPI.update({ updates }, sections);
-      let finalCart = data;
-      let finalSections = data.sections;
 
-      if (window.EngravingCartSync && _queuedMutations === 0) {
-        const synced = await window.EngravingCartSync.syncCart({ sections, cartData: data });
-        if (synced?.cart) finalCart = synced.cart;
-        if (synced?.sectionsHtml) finalSections = synced.sectionsHtml;
+      if (_queuedMutations === 0 && sectionId && data.sections?.[sectionId]) {
+        _morphCartPageSection(data.sections[sectionId]);
       }
 
-      if (_queuedMutations === 0 && sectionId && finalSections?.[sectionId]) {
-        _morphCartPageSection(finalSections[sectionId]);
-      }
-
-      CartStore.confirmBatch(finalCart, snapshot.size);
+      CartStore.confirmBatch(data, snapshot.size);
     } catch (error) {
       const apiMessage = error?.description || error?.message || null;
       for (const [key, { stateRollback }] of snapshot) {
@@ -170,20 +162,12 @@ document.addEventListener('DOMContentLoaded', () => {
         const sectionId = cartPage.dataset.sectionId;
         const sections = sectionId ? [sectionId] : [];
         const data = await CartAPI.change(currentLine, 0, sections);
-        let finalCart = data;
-        let finalSections = data.sections;
 
-        if (window.EngravingCartSync && _queuedMutations === 0) {
-          const synced = await window.EngravingCartSync.syncCart({ sections, cartData: data });
-          if (synced?.cart) finalCart = synced.cart;
-          if (synced?.sectionsHtml) finalSections = synced.sectionsHtml;
+        if (_queuedMutations === 0 && sectionId && data.sections?.[sectionId]) {
+          _morphCartPageSection(data.sections[sectionId]);
         }
 
-        if (_queuedMutations === 0 && sectionId && finalSections?.[sectionId]) {
-          _morphCartPageSection(finalSections[sectionId]);
-        }
-
-        CartStore.confirm(finalCart);
+        CartStore.confirm(data);
       } catch (error) {
         console.error('[Cart] remove failed:', error);
         if (rowWrapperParent) rowWrapperParent.insertBefore(rowWrapper, rowWrapperNextSibling);
@@ -242,28 +226,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (pendingOps === 0 && _checkoutPending) {
       _checkoutPending = false;
-      if (window.EngravingCartSync) {
-        window.EngravingCartSync.ensureSynced().finally(() => {
-          window.location.href = _checkoutUrl;
-        });
-      } else {
-        window.location.href = _checkoutUrl;
-      }
+      window.location.href = _checkoutUrl;
     }
   };
 
-  checkoutLink?.addEventListener('click', async (event) => {
+  checkoutLink?.addEventListener('click', (event) => {
     event.preventDefault();
     if (CartStore.pendingOps > 0) {
       _checkoutPending = true;
       return;
-    }
-    try {
-      if (window.EngravingCartSync) {
-        await window.EngravingCartSync.ensureSynced();
-      }
-    } catch (err) {
-      console.error('[Cart] Pre-checkout engraving sync failed:', err);
     }
     window.location.href = _checkoutUrl;
   });

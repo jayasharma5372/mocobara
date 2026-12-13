@@ -346,51 +346,5 @@
         "label": "LinkedIn"
       }
     ]
-  },
-  {
-    "name": "Luggage Engraving",
-    "settings": [
-      {
-        "type": "header",
-        "content": "Engraving Service Product & Tier Variants"
-      },
-      {
-        "type": "paragraph",
-        "content": "Configure the dedicated non-shipping engraving fee product and its price-bearing tier variants. Keep the fee product excluded from storefront collections and search."
-      },
-      {
-        "type": "checkbox",
-        "id": "engraving_enable",
-        "label": "Enable engraving fee calculation",
-        "default": true
-      },
-      {
-        "type": "product",
-        "id": "engraving_fee_product",
-        "label": "Engraving fee product",
-        "info": "Create a hidden, non-shipping service product with variants for 1 piece (₹400), 2 pieces (₹1,800), and 3 pieces (₹1,200)."
-      },
-      {
-        "type": "text",
-        "id": "engraving_tier_1_variant_id",
-        "label": "1 piece variant ID (₹400)"
-      },
-      {
-        "type": "text",
-        "id": "engraving_tier_2_variant_id",
-        "label": "2 pieces variant ID (₹1,800)"
-      },
-      {
-        "type": "text",
-        "id": "engraving_tier_3_variant_id",
-        "label": "3 pieces variant ID (₹1,200)"
-      },
-      {
-        "type": "textarea",
-        "id": "engraving_tier_map_json",
-        "label": "Extended tier variant IDs JSON (4+ pieces)",
-        "info": "Optional JSON mapping for 4 or more engraved pieces, e.g. {\"4\": \"1234567890\", \"5\": \"1234567891\"}. No prices are assumed for 4+ pieces unless configured here."
-      }
-    ]
   }
 ]

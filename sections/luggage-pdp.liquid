@@ -1,9 +1,42 @@
-{%- if product.metafields.custom.enable_luggage_pdp.value == true -%}
+{%- liquid
+  assign is_luggage_pdp = false
+  if product.metafields.custom.enable_luggage_pdp.value == true
+    assign is_luggage_pdp = true
+  elsif product.metafields.custom.luggage_product_type.value != blank and product.metafields.custom.enable_luggage_pdp.value != false
+    assign is_luggage_pdp = true
+  endif
+-%}
+{%- if is_luggage_pdp -%}
   {%- liquid
     assign current_variant = product.selected_or_first_available_variant
     assign option_products = product.metafields.custom.luggage_option_products.value
 
+    assign default_luggage_type = product.metafields.custom.luggage_product_type.value | default: '' | downcase | strip
     assign default_piece_count = product.metafields.custom.luggage_piece_count.value | default: 1 | times: 1
+    assign default_engraving_price = 400
+    case default_luggage_type
+      when 'luggage_single', 'single', '1'
+        assign default_engraving_price = 400
+        assign default_piece_count = 1
+      when 'luggage_set_2', 'set_of_2', '2'
+        assign default_engraving_price = 800
+        assign default_piece_count = 2
+      when 'luggage_set_3', 'set_of_3', '3'
+        assign default_engraving_price = 1200
+        assign default_piece_count = 3
+      else
+        if default_piece_count == 3
+          assign default_engraving_price = 1200
+        elsif default_piece_count == 2
+          assign default_engraving_price = 800
+        endif
+    endcase
+
+    assign default_enable_personalisation = true
+    if product.metafields.custom.enable_personalisation.value == false or product.metafields.custom.enable_personalization.value == false
+      assign default_enable_personalisation = false
+    endif
+
     assign default_enable_cover = product.metafields.custom.enable_cover_popup.value | default: false
     assign default_cover_obj = product.metafields.custom.cover_popup.value
 
@@ -250,6 +283,7 @@
             role="tab"
             aria-selected="false"
             data-wl-tab="personalize"
+            {% unless default_enable_personalisation %}hidden{% endunless %}
           >
             Personalise
           </button>
@@ -340,8 +374,8 @@
               Clear
             </button>
           </div>
-          <p class="wl-personalize__hint">
-            Live preview shown directly on the black luggage tag. Max 7 characters.
+          <p class="wl-personalize__hint" data-wl-personalize-hint>
+            Live preview shown directly on the black luggage tag. Max 7 characters. (+&#8377;{{ default_engraving_price }} for personalisation)
           </p>
           <p class="wl-personalize__error" data-wl-personalize-error hidden></p>
         </div>
@@ -426,6 +460,7 @@
           type="button"
           class="wl-pdp__btn-outline"
           data-wl-personalize-cta
+          {% unless default_enable_personalisation %}hidden{% endunless %}
         >
           <span data-wl-personalize-cta-label>PERSONALISE</span>
         </button>

@@ -1,4 +1,12 @@
-{%- if product.metafields.custom.enable_luggage_pdp.value == true -%}
+{%- liquid
+  assign is_luggage_pdp = false
+  if product.metafields.custom.enable_luggage_pdp.value == true
+    assign is_luggage_pdp = true
+  elsif product.metafields.custom.luggage_product_type.value != blank and product.metafields.custom.enable_luggage_pdp.value != false
+    assign is_luggage_pdp = true
+  endif
+-%}
+{%- if is_luggage_pdp -%}
   <section
     class="wl-recent"
     data-wl-recent-section

@@ -1,0 +1,15 @@
+api_version = "2025-01"
+
+[[extensions]]
+name = "Engraving cart transform"
+handle = "engraving-cart-transform"
+type = "function"
+
+  [[extensions.targeting]]
+  target = "cart.transform.run"
+  input_query = "src/run.graphql"
+  export = "run"
+
+  [extensions.build]
+  command = ""
+  path = "dist/function.wasm"

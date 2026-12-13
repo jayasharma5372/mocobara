@@ -1,0 +1,41 @@
+query RunInput {
+  cart {
+    lines {
+      id
+      quantity
+      engravingText: attribute(key: "Engraving Text") {
+        value
+      }
+      cost {
+        amountPerQuantity {
+          amount
+          currencyCode
+        }
+      }
+      merchandise {
+        __typename
+        ... on ProductVariant {
+          product {
+            id
+            title
+            enablePersonalization: metafield(namespace: "custom", key: "enable_personalization") {
+              value
+            }
+            enablePersonalisation: metafield(namespace: "custom", key: "enable_personalisation") {
+              value
+            }
+            luggageProductType: metafield(namespace: "custom", key: "luggage_product_type") {
+              value
+            }
+            luggagePieceCount: metafield(namespace: "custom", key: "luggage_piece_count") {
+              value
+            }
+            luggageSetCount: metafield(namespace: "custom", key: "luggage_set_count") {
+              value
+            }
+          }
+        }
+      }
+    }
+  }
+}

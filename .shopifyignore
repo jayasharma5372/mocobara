@@ -1,0 +1,5 @@
+extensions/
+node_modules/
+docs/
+.claude/
+CLAUDE.md

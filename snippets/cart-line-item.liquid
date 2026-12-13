@@ -20,44 +20,15 @@
   if item.original_price > item.final_price
     assign has_compare_price = true
   endif
-
-  assign is_engraving_fee = false
-  if item.properties._is_engraving_fee == 'true'
-    assign is_engraving_fee = true
-  elsif settings.engraving_fee_product != blank and item.product.id == settings.engraving_fee_product.id
-    assign is_engraving_fee = true
-  endif
 -%}
 
 <div
-  class="cart-line-item relative flex gap-4{% if is_engraving_fee %} rounded bg-background-alt/60 p-2.5{% endif %}"
+  class="cart-line-item relative flex gap-4"
   id="CartItem-{{ item.key | replace: ':', '-' }}"
   data-item-key="{{ item.key }}"
   data-line-index="{{ line_index }}"
   data-cart-line="{{ line_index }}"
-  {% if is_engraving_fee %}data-wl-engraving-fee-line="true"{% endif %}
 >
-  {%- if is_engraving_fee -%}
-    <div class="flex h-14 w-14 flex-shrink-0 items-center justify-center rounded border border-border bg-white text-foreground">
-      {% render 'icon-edit', size: 18 %}
-    </div>
-    <div class="flex w-full items-center justify-between gap-2">
-      <div class="flex flex-1 flex-col gap-0.5">
-        <span class="text-sm font-medium leading-tight">{{ item.product.title | default: 'Personalisation Engraving Fee' }}</span>
-        {%- if item.properties._engraving_pieces != blank -%}
-          <p class="text-xs text-muted">
-            Engraving charge ({{ item.properties._engraving_pieces }} {% if item.properties._engraving_pieces == '1' %}piece{% else %}pieces{% endif %})
-          </p>
-        {%- elsif item.variant.title != blank and item.variant.title != 'Default Title' -%}
-          <p class="text-xs text-muted">{{ item.variant.title }}</p>
-        {%- endif -%}
-        <span class="text-sm font-semibold" data-cart-line-price="{{ line_index }}">
-          {{ item.final_line_price | money }}
-        </span>
-      </div>
-      <span class="rounded bg-foreground/5 px-2 py-1 text-[11px] font-medium text-muted">Auto</span>
-    </div>
-  {%- else -%}
   <a
     href="{{ item.url }}"
     class="flex-shrink-0"
@@ -90,8 +61,19 @@
             {%- assign property_first_char = property.first | slice: 0 -%}
             {%- unless property_first_char == '_' or property.last == blank -%}
               <div class="flex gap-1">
-                <dt>{{ property.first }}:</dt>
-                <dd>{{ property.last }}</dd>
+                <dt>{{ property.first | escape }}:</dt>
+                <dd>
+                  {%- if property.first == 'Engraving Price' -%}
+                    {%- assign engraving_price_num = property.last | times: 1 -%}
+                    {%- if engraving_price_num > 0 -%}
+                      +{{ engraving_price_num | times: 100 | money }}
+                    {%- else -%}
+                      {{ property.last | escape }}
+                    {%- endif -%}
+                  {%- else -%}
+                    {{ property.last | escape }}
+                  {%- endif -%}
+                </dd>
               </div>
             {%- endunless -%}
           {%- endfor -%}
@@ -182,5 +164,4 @@
       </button>
     </div>
   </div>
-  {%- endif -%}
 </div>

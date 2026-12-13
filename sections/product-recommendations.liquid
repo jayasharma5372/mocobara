@@ -1,4 +1,14 @@
-{%- unless template.name == 'product' and product.metafields.custom.enable_luggage_pdp.value == true -%}
+{%- liquid
+  assign hide_for_luggage_pdp = false
+  if template.name == 'product'
+    if product.metafields.custom.enable_luggage_pdp.value == true
+      assign hide_for_luggage_pdp = true
+    elsif product.metafields.custom.luggage_product_type.value != blank and product.metafields.custom.enable_luggage_pdp.value != false
+      assign hide_for_luggage_pdp = true
+    endif
+  endif
+-%}
+{%- unless hide_for_luggage_pdp -%}
 {%- if recommendations.performed and recommendations.products.size > 0 -%}
   <section
     class="page-width"

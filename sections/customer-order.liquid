@@ -44,6 +44,31 @@
                 {%- if line_item.variant.title != 'Default Title' -%}
                   <p class="mt-0.5 text-xs text-muted">{{ line_item.variant.title }}</p>
                 {%- endif -%}
+                {%- assign property_size = line_item.properties | size -%}
+                {%- if property_size > 0 -%}
+                  <dl class="mt-1 space-y-0.5 text-xs text-muted">
+                    {%- for property in line_item.properties -%}
+                      {%- assign property_first_char = property.first | slice: 0 -%}
+                      {%- unless property_first_char == '_' or property.last == blank -%}
+                        <div class="flex gap-1">
+                          <dt>{{ property.first | escape }}:</dt>
+                          <dd>
+                            {%- if property.first == 'Engraving Price' -%}
+                              {%- assign engraving_price_num = property.last | times: 1 -%}
+                              {%- if engraving_price_num > 0 -%}
+                                +{{ engraving_price_num | times: 100 | money }}
+                              {%- else -%}
+                                {{ property.last | escape }}
+                              {%- endif -%}
+                            {%- else -%}
+                              {{ property.last | escape }}
+                            {%- endif -%}
+                          </dd>
+                        </div>
+                      {%- endunless -%}
+                    {%- endfor -%}
+                  </dl>
+                {%- endif -%}
                 <p class="mt-1 text-sm text-muted">{{ 'customers.order.quantity' | t }}: {{ line_item.quantity }}</p>
               </div>
               <div class="text-right">
