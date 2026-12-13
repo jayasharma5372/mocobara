@@ -1,0 +1,110 @@
+<header
+  class="header w-full"
+  id="main-header"
+  data-wl-sticky-header="{{ section.settings.enable_sticky_vertical_header }}"
+>
+  {%- comment -%} Desktop vertical left navigation (>= 1024px) {%- endcomment -%}
+  {% render 'header-desktop', section: section %}
+
+  {%- comment -%} Mobile horizontal header (< 1024px) {%- endcomment -%}
+  {% render 'header-mobile', section: section %}
+</header>
+
+{% render 'search-modal' %}
+
+<script src="{{ 'accordion.js' | asset_url }}" defer></script>
+<script src="{{ 'header-javascript.js' | asset_url }}" defer></script>
+<script src="{{ 'search-recent-searches.js' | asset_url }}" defer></script>
+<script src="{{ 'search-recently-viewed.js' | asset_url }}" defer></script>
+<script src="{{ 'search-modal.js' | asset_url }}" defer></script>
+<script src="{{ 'predictive-search.js' | asset_url }}" defer></script>
+
+{% schema %}
+{
+  "name": "Header",
+  "settings": [
+    {
+      "type": "link_list",
+      "id": "menu",
+      "label": "Menu",
+      "default": "main-menu"
+    },
+    {
+      "type": "checkbox",
+      "id": "enable_sticky_vertical_header",
+      "label": "Enable sticky vertical navigation",
+      "default": true,
+      "info": "Keeps the desktop vertical navigation rail (and mobile header) fixed while scrolling."
+    },
+    {
+      "type": "color",
+      "id": "mobile_header_bg",
+      "label": "Mobile header background",
+      "default": "#2b2b2b"
+    },
+    {
+      "type": "color",
+      "id": "mobile_header_text",
+      "label": "Mobile header text & icons",
+      "default": "#ffffff"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "mega_menu",
+      "name": "Mega menu",
+      "settings": [
+        {
+          "type": "text",
+          "id": "menu_item",
+          "label": "Menu item",
+          "info": "Enter the exact title of the menu item to apply a mega menu."
+        },
+        {
+          "type": "header",
+          "content": "Image 1"
+        },
+        {
+          "type": "image_picker",
+          "id": "image_1",
+          "label": "Image"
+        },
+        {
+          "type": "text",
+          "id": "image_heading_1",
+          "label": "Heading"
+        },
+        {
+          "type": "url",
+          "id": "image_link_1",
+          "label": "Link"
+        },
+        {
+          "type": "header",
+          "content": "Image 2"
+        },
+        {
+          "type": "image_picker",
+          "id": "image_2",
+          "label": "Image"
+        },
+        {
+          "type": "text",
+          "id": "image_heading_2",
+          "label": "Heading"
+        },
+        {
+          "type": "url",
+          "id": "image_link_2",
+          "label": "Link"
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Header"
+    }
+  ]
+}
+{% endschema %}

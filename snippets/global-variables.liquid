@@ -1,0 +1,88 @@
+{% doc %}
+  Global Variables
+
+  Exposes shop data and translatable strings as JSON for JavaScript consumption.
+  Placed at end of body in layout/theme.liquid.
+{% enddoc %}
+
+<script type="application/json" id="shop-money-format">
+  {
+    "money_format": {{ shop.money_format | strip_html | json }},
+    "money_with_currency_format": {{ shop.money_with_currency_format | strip_html | json }}
+  }
+</script>
+
+<script type="application/json" id="theme-strings">
+  {
+    "addToCart": {{ 'products.add_to_cart' | t | json }},
+    "soldOut": {{ 'products.sold_out' | t | json }},
+    "addedToCart": {{ 'cart.added_to_cart' | t | json }},
+    "updateCartError": {{ 'cart.update_cart_error' | t | json }},
+    "itemRemoved": {{ 'cart.item_removed' | t | json }},
+    "dismiss": {{ 'general.dismiss' | t | json }},
+    "cartEmpty": {{ 'cart.empty_cart' | t | json }},
+    "subtotal": {{ 'cart.subtotal' | t | json }},
+    "checkout": {{ 'cart.checkout' | t | json }},
+    "continueShopping": {{ 'cart.continue_shopping' | t | json }},
+    "cartNote": {{ 'cart.note' | t | json }},
+    "taxesAndShipping": {{ 'cart.taxes_and_shipping_at_checkout' | t | json }},
+    "remove": {{ 'cart.remove' | t | json }},
+    "cartError": {{ 'cart.cart_error' | t | json }},
+    "cartLoading": {{ 'cart.loading' | t | json }},
+    "shopNow": {{ 'cart.shop_now' | t | json }},
+    "unavailable": {{ 'products.unavailable' | t | json }}
+  }
+</script>
+
+<script>
+  window.theme = window.theme || {};
+  window.theme.strings = JSON.parse(document.getElementById('theme-strings').textContent);
+</script>
+
+{%- liquid
+  assign eng_product = settings.engraving_fee_product
+  assign eng_product_id = eng_product.id | default: null
+  assign tier_1_id = settings.engraving_tier_1_variant_id | strip
+  assign tier_2_id = settings.engraving_tier_2_variant_id | strip
+  assign tier_3_id = settings.engraving_tier_3_variant_id | strip
+
+  if eng_product != blank
+    for v in eng_product.variants
+      assign v_title_lower = v.title | downcase | strip
+      assign v_opt1_lower = v.option1 | downcase | strip
+      if tier_1_id == blank and (v_title_lower == '1' or v_title_lower contains '1 piece' or v_opt1_lower == '1')
+        assign tier_1_id = v.id | append: ''
+      elsif tier_2_id == blank and (v_title_lower == '2' or v_title_lower contains '2 piece' or v_opt1_lower == '2')
+        assign tier_2_id = v.id | append: ''
+      elsif tier_3_id == blank and (v_title_lower == '3' or v_title_lower contains '3 piece' or v_opt1_lower == '3')
+        assign tier_3_id = v.id | append: ''
+      endif
+    endfor
+  endif
+-%}
+
+<script type="application/json" id="wl-engraving-config">
+  {
+    "enabled": {{ settings.engraving_enable | default: true | json }},
+    "productId": {{ eng_product_id | json }},
+    "productHandle": {{ eng_product.handle | default: null | json }},
+    "tiers": {
+      "1": {% if tier_1_id != blank %}{{ tier_1_id | times: 1 | json }}{% else %}null{% endif %},
+      "2": {% if tier_2_id != blank %}{{ tier_2_id | times: 1 | json }}{% else %}null{% endif %},
+      "3": {% if tier_3_id != blank %}{{ tier_3_id | times: 1 | json }}{% else %}null{% endif %}
+    },
+    "extendedTiersRaw": {{ settings.engraving_tier_map_json | default: '' | json }},
+    "productVariants": [
+      {%- if eng_product != blank -%}
+        {%- for v in eng_product.variants -%}
+          {
+            "id": {{ v.id | json }},
+            "title": {{ v.title | json }},
+            "price": {{ v.price | json }},
+            "price_formatted": {{ v.price | money | strip_html | json }}
+          }{%- unless forloop.last -%},{%- endunless -%}
+        {%- endfor -%}
+      {%- endif -%}
+    ]
+  }
+</script>

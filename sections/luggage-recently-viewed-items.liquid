@@ -1,0 +1,120 @@
+{%- liquid
+  capture handles_raw
+    render 'get-url-param', param_name: 'handles'
+  endcapture
+  assign handles_raw = handles_raw | strip
+  assign handle_items = blank
+  if handles_raw != blank
+    assign handle_items = handles_raw | split: ','
+  endif
+-%}
+
+<div id="wl-recently-viewed-items-grid" class="wl-recent__grid">
+  {%- if handle_items != blank and handle_items.size > 0 -%}
+    {%- assign rendered_handles = ',' -%}
+    {%- assign count = 0 -%}
+    {%- for handle_item in handle_items -%}
+      {%- if count >= 4 -%}{%- break -%}{%- endif -%}
+      {%- assign product_handle = handle_item | strip -%}
+      {%- assign token = ',' | append: product_handle | append: ',' -%}
+      {%- if product_handle != blank and rendered_handles != blank -%}
+        {%- unless rendered_handles contains token -%}
+          {%- assign viewed_product = all_products[product_handle] -%}
+          {%- if viewed_product != blank and viewed_product.title != blank and viewed_product.metafields.custom.enable_luggage_pdp.value == true -%}
+            {%- assign rendered_handles = rendered_handles | append: product_handle | append: ',' -%}
+            {%- assign count = count | plus: 1 -%}
+            {%- assign v = viewed_product.selected_or_first_available_variant -%}
+            <article class="group flex flex-col bg-white" data-wl-recent-card>
+              <a
+                href="{{ viewed_product.url }}"
+                class="mb-3 block aspect-[4/4.3] overflow-hidden bg-[#f7f7f7] p-4"
+              >
+                {%- if viewed_product.featured_image != blank -%}
+                  <img
+                    src="{{ viewed_product.featured_image | image_url: width: 520 }}"
+                    alt="{{ viewed_product.title | escape }}"
+                    width="320"
+                    height="344"
+                    loading="lazy"
+                    class="h-full w-full object-contain transition-transform duration-300 group-hover:scale-105"
+                  >
+                {%- endif -%}
+              </a>
+
+              <a
+                href="{{ viewed_product.url }}"
+                class="mb-1 text-sm font-medium leading-snug text-foreground hover:underline"
+              >
+                {{ viewed_product.title }}
+              </a>
+
+              <div class="mb-2 flex items-baseline gap-2">
+                <span class="text-xs font-semibold text-foreground">{{ v.price | money }}</span>
+                {%- if v.compare_at_price > v.price -%}
+                  <s class="text-xs text-muted">{{ v.compare_at_price | money }}</s>
+                {%- endif -%}
+              </div>
+
+              {%- liquid
+                assign color_opt = null
+                for opt in viewed_product.options_with_values
+                  assign opt_l = opt.name | downcase | strip
+                  if opt_l == 'color' or opt_l == 'colour'
+                    assign color_opt = opt
+                    break
+                  endif
+                endfor
+              -%}
+              {%- if color_opt != null and color_opt.values.size > 0 -%}
+                <div class="flex items-center gap-1.5">
+                  {%- for val in color_opt.values limit: 3 -%}
+                    {%- liquid
+                      assign sw_color = val.swatch.color
+                      assign sw_img = val.swatch.image
+                      if sw_color == blank and sw_img == blank
+                        for variant in viewed_product.variants
+                          if variant.options contains val and variant.featured_image != blank
+                            assign sw_img = variant.featured_image
+                            break
+                          endif
+                        endfor
+                      endif
+                    -%}
+                    <span
+                      class="inline-block h-3.5 w-3.5 overflow-hidden rounded-full border border-border"
+                      title="{{ val | escape }}"
+                      {% if sw_color != blank %}style="background-color: {{ sw_color }};"{% endif %}
+                    >
+                      {%- if sw_color == blank and sw_img != blank -%}
+                        <img
+                          src="{{ sw_img | image_url: width: 32 }}"
+                          alt="{{ val | escape }}"
+                          width="14"
+                          height="14"
+                          loading="lazy"
+                          class="h-full w-full object-cover"
+                        >
+                      {%- endif -%}
+                    </span>
+                  {%- endfor -%}
+                  {%- if color_opt.values.size > 3 -%}
+                    <span class="text-[11px] font-semibold text-foreground">
+                      +{{ color_opt.values.size | minus: 3 }}
+                    </span>
+                  {%- endif -%}
+                </div>
+              {%- endif -%}
+            </article>
+          {%- endif -%}
+        {%- endunless -%}
+      {%- endif -%}
+    {%- endfor -%}
+  {%- endif -%}
+</div>
+
+{% schema %}
+{
+  "name": "Luggage Recently Items",
+  "settings": []
+}
+{% endschema %}

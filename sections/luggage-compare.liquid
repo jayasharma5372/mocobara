@@ -1,0 +1,379 @@
+{%- if product.metafields.custom.enable_luggage_pdp.value == true -%}
+  {%- liquid
+    assign current_variant = product.selected_or_first_available_variant
+    assign compare_collection = collections[section.settings.compare_collection]
+    assign default_compare = section.settings.default_compare_product
+
+    if default_compare == blank and compare_collection != blank
+      for col_prod in compare_collection.products limit: 12
+        if col_prod.id != product.id and col_prod.metafields.custom.enable_luggage_pdp.value == true
+          assign default_compare = col_prod
+          break
+        endif
+      endfor
+    endif
+
+    if default_compare == blank and product.metafields.custom.luggage_option_products.value != blank
+      for opt_prod in product.metafields.custom.luggage_option_products.value
+        if opt_prod.id != product.id
+          assign default_compare = opt_prod
+          break
+        endif
+      endfor
+    endif
+
+    if default_compare == blank
+      assign default_compare = product
+    endif
+
+    assign cmp_variant = default_compare.selected_or_first_available_variant
+  -%}
+
+  <section
+    id="wl-compare-section"
+    class="wl-compare"
+    data-wl-compare-section
+    data-wl-nav-auto-expand="true"
+    data-current-product-id="{{ product.id }}"
+    data-default-compare-id="{{ default_compare.id }}"
+  >
+    {%- comment -%} Preloaded JSON pool of luggage products for instant comparison {%- endcomment -%}
+    <script type="application/json" data-wl-compare-pool>
+      {
+        "products": [
+          {%- assign cmp_ids = ',' -%}
+          {%- assign cmp_ids = cmp_ids | append: product.id | append: ',' -%}
+          {%- render 'wl-luggage-product-json', item_product: product -%}
+
+          {%- if default_compare.id != product.id -%}
+            {%- assign cmp_ids = cmp_ids | append: default_compare.id | append: ',' -%}
+            ,{%- render 'wl-luggage-product-json', item_product: default_compare -%}
+          {%- endif -%}
+
+          {%- if product.metafields.custom.luggage_option_products.value != blank -%}
+            {%- for opt_prod in product.metafields.custom.luggage_option_products.value -%}
+              {%- assign token = ',' | append: opt_prod.id | append: ',' -%}
+              {%- unless cmp_ids contains token -%}
+                {%- assign cmp_ids = cmp_ids | append: opt_prod.id | append: ',' -%}
+                ,{%- render 'wl-luggage-product-json', item_product: opt_prod -%}
+              {%- endunless -%}
+            {%- endfor -%}
+          {%- endif -%}
+
+          {%- if compare_collection != blank -%}
+            {%- for col_prod in compare_collection.products limit: 40 -%}
+              {%- if col_prod.metafields.custom.enable_luggage_pdp.value == true -%}
+                {%- assign token = ',' | append: col_prod.id | append: ',' -%}
+                {%- unless cmp_ids contains token -%}
+                  {%- assign cmp_ids = cmp_ids | append: col_prod.id | append: ',' -%}
+                  ,{%- render 'wl-luggage-product-json', item_product: col_prod -%}
+                {%- endunless -%}
+              {%- endif -%}
+            {%- endfor -%}
+          {%- endif -%}
+        ]
+      }
+    </script>
+
+    <div class="mb-6 text-center lg:text-left">
+      {%- if section.settings.eyebrow != blank -%}
+        <p class="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">
+          {{ section.settings.eyebrow }}
+        </p>
+      {%- endif -%}
+      {%- if section.settings.heading != blank -%}
+        <h2 class="text-2xl font-medium tracking-tight text-foreground lg:text-3xl">
+          {{ section.settings.heading }}
+        </h2>
+      {%- endif -%}
+    </div>
+
+    <div class="wl-compare__layout">
+      {%- comment -%} Columns 1 & 2: Product Visual Comparison Cards (non-navigating) {%- endcomment -%}
+      <div class="wl-compare__cards">
+        {%- comment -%} Column 1: Current PDP Product {%- endcomment -%}
+        <div class="wl-compare__card" data-wl-compare-col1>
+          <span class="wl-compare__pick-badge">Your<br>Pick</span>
+          <div class="wl-compare__card-img-wrap">
+            {%- assign cur_img = current_variant.featured_image | default: product.featured_image -%}
+            {%- if cur_img != blank -%}
+              <img
+                src="{{ cur_img | image_url: width: 500 }}"
+                alt="{{ product.title | escape }}"
+                width="260"
+                height="260"
+                loading="lazy"
+                class="wl-compare__card-img"
+                data-wl-cmp-current-img
+              >
+            {%- endif -%}
+          </div>
+          <div>
+            <div class="mb-1 flex items-center gap-2">
+              <span class="inline-block h-2.5 w-2.5 flex-shrink-0 bg-foreground/80"></span>
+              <p class="truncate text-xs font-medium text-foreground lg:text-sm" data-wl-cmp-current-title>
+                {{ product.title }}
+              </p>
+            </div>
+            <div class="flex items-baseline gap-2">
+              <span class="text-xs font-semibold text-foreground lg:text-sm" data-wl-cmp-current-price>
+                {{ current_variant.price | money }}
+              </span>
+              <s
+                class="text-[11px] text-muted"
+                data-wl-cmp-current-compare
+                {% unless current_variant.compare_at_price > current_variant.price %}
+                  hidden
+                {% endunless %}
+              >
+                {%- if current_variant.compare_at_price > current_variant.price -%}
+                  {{ current_variant.compare_at_price | money }}
+                {%- endif -%}
+              </s>
+            </div>
+          </div>
+        </div>
+
+        {%- comment -%} Column 2: Customer-Selected Comparison Luggage Product {%- endcomment -%}
+        <div class="wl-compare__card" data-wl-compare-col2>
+          <div class="wl-compare__card-img-wrap">
+            {%- assign cmp_img = cmp_variant.featured_image | default: default_compare.featured_image -%}
+            {%- if cmp_img != blank -%}
+              <img
+                src="{{ cmp_img | image_url: width: 500 }}"
+                alt="{{ default_compare.title | escape }}"
+                width="260"
+                height="260"
+                loading="lazy"
+                class="wl-compare__card-img"
+                data-wl-cmp-selected-img
+              >
+            {%- endif -%}
+          </div>
+
+          <div>
+            <div class="wl-compare__search-box" data-wl-cmp-picker>
+              <button
+                type="button"
+                class="wl-compare__search-trigger"
+                data-wl-cmp-dropdown-toggle
+                aria-expanded="false"
+                aria-haspopup="listbox"
+              >
+                <span class="flex min-w-0 items-center gap-2">
+                  <span class="inline-block h-2.5 w-2.5 flex-shrink-0 bg-[#ffd000]"></span>
+                  <span class="truncate" data-wl-cmp-selected-title>{{ default_compare.title }}</span>
+                </span>
+                <span class="flex-shrink-0 text-foreground">
+                  {% render 'icon-chevron-down', size: 14 %}
+                </span>
+              </button>
+
+              <div class="wl-compare__dropdown" data-wl-cmp-dropdown hidden>
+                <div class="flex items-center gap-2 rounded border border-border px-2.5 py-1.5">
+                  <span class="text-muted">{% render 'icon-search', size: 14 %}</span>
+                  <input
+                    type="search"
+                    placeholder="Search luggage..."
+                    class="w-full bg-transparent text-xs text-foreground focus:outline-none"
+                    data-wl-cmp-search-input
+                    aria-label="Search luggage products to compare"
+                  >
+                </div>
+                <div class="wl-compare__dropdown-list" data-wl-cmp-results role="listbox"></div>
+              </div>
+            </div>
+
+            <div class="flex items-baseline gap-2">
+              <span class="text-xs font-semibold text-foreground lg:text-sm" data-wl-cmp-selected-price>
+                {{ cmp_variant.price | money }}
+              </span>
+              <s
+                class="text-[11px] text-muted"
+                data-wl-cmp-selected-compare
+                {% unless cmp_variant.compare_at_price > cmp_variant.price %}
+                  hidden
+                {% endunless %}
+              >
+                {%- if cmp_variant.compare_at_price > cmp_variant.price -%}
+                  {{ cmp_variant.compare_at_price | money }}
+                {%- endif -%}
+              </s>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {%- comment -%} Columns 3 & 4: Specifications & Size Diagrams inside Dimensions Accordion {%- endcomment -%}
+      <div class="border-b border-border pb-4" data-accordion>
+        <button
+          type="button"
+          class="flex w-full items-center justify-between border-b border-border pb-3 text-left text-sm font-medium text-foreground"
+          aria-expanded="true"
+          aria-controls="wl-compare-dimensions-{{ section.id }}"
+          data-accordion-trigger
+        >
+          <span>Dimensions</span>
+          <span
+            class="transition-transform duration-200 rotate-180"
+            data-accordion-icon
+            data-accordion-icon-type="chevron"
+          >
+            {% render 'icon-chevron-down', size: 16 %}
+          </span>
+        </button>
+
+        <div
+          id="wl-compare-dimensions-{{ section.id }}"
+          class="accordion__content overflow-hidden pt-4 transition-all duration-300"
+          data-accordion-content
+          aria-hidden="false"
+        >
+          <div class="wl-compare__specs-cols">
+            {%- comment -%} Column 3: Current Product Specifications {%- endcomment -%}
+            <div class="space-y-4">
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <p class="text-[11px] text-muted">Weight</p>
+                  <p class="mt-0.5 text-xs font-medium text-foreground" data-wl-cmp-current-weight>
+                    {{ product.metafields.custom.luggage_weight.value | default: '—' }}
+                  </p>
+                </div>
+                <div>
+                  <p class="text-[11px] text-muted">Capacity</p>
+                  <p class="mt-0.5 text-xs font-medium text-foreground" data-wl-cmp-current-capacity>
+                    {{ product.metafields.custom.luggage_capacity.value | default: '—' }}
+                  </p>
+                </div>
+              </div>
+              <div>
+                <p class="text-[11px] text-muted">External dimensions</p>
+                <p class="mt-0.5 text-xs font-medium leading-relaxed text-foreground" data-wl-cmp-current-dims>
+                  {{ product.metafields.custom.external_dimensions.value | default: '—' }}
+                </p>
+              </div>
+              <div
+                class="overflow-hidden border border-border/60 bg-background-alt/40 p-2"
+                data-wl-cmp-current-size-wrap
+                {% if product.metafields.custom.size_guide_image.value == blank %}hidden{% endif %}
+              >
+                {%- if product.metafields.custom.size_guide_image.value != blank -%}
+                  <img
+                    src="{{ product.metafields.custom.size_guide_image.value | image_url: width: 600 }}"
+                    alt="{{ product.title | escape }} dimensions"
+                    width="300"
+                    height="300"
+                    loading="lazy"
+                    class="h-auto w-full object-contain"
+                    data-wl-cmp-current-size-img
+                  >
+                {%- else -%}
+                  <img
+                    src=""
+                    alt=""
+                    width="300"
+                    height="300"
+                    loading="lazy"
+                    class="h-auto w-full object-contain"
+                    data-wl-cmp-current-size-img
+                  >
+                {%- endif -%}
+              </div>
+            </div>
+
+            {%- comment -%} Column 4: Selected Comparison Product Specifications {%- endcomment -%}
+            <div class="space-y-4">
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <p class="text-[11px] text-muted">Weight</p>
+                  <p class="mt-0.5 text-xs font-medium text-foreground" data-wl-cmp-selected-weight>
+                    {{ default_compare.metafields.custom.luggage_weight.value | default: '—' }}
+                  </p>
+                </div>
+                <div>
+                  <p class="text-[11px] text-muted">Capacity</p>
+                  <p class="mt-0.5 text-xs font-medium text-foreground" data-wl-cmp-selected-capacity>
+                    {{ default_compare.metafields.custom.luggage_capacity.value | default: '—' }}
+                  </p>
+                </div>
+              </div>
+              <div>
+                <p class="text-[11px] text-muted">External dimensions</p>
+                <p class="mt-0.5 text-xs font-medium leading-relaxed text-foreground" data-wl-cmp-selected-dims>
+                  {{ default_compare.metafields.custom.external_dimensions.value | default: '—' }}
+                </p>
+              </div>
+              <div
+                class="overflow-hidden border border-border/60 bg-background-alt/40 p-2"
+                data-wl-cmp-selected-size-wrap
+                {% if default_compare.metafields.custom.size_guide_image.value == blank %}hidden{% endif %}
+              >
+                {%- if default_compare.metafields.custom.size_guide_image.value != blank -%}
+                  <img
+                    src="{{ default_compare.metafields.custom.size_guide_image.value | image_url: width: 600 }}"
+                    alt="{{ default_compare.title | escape }} dimensions"
+                    width="300"
+                    height="300"
+                    loading="lazy"
+                    class="h-auto w-full object-contain"
+                    data-wl-cmp-selected-size-img
+                  >
+                {%- else -%}
+                  <img
+                    src=""
+                    alt=""
+                    width="300"
+                    height="300"
+                    loading="lazy"
+                    class="h-auto w-full object-contain"
+                    data-wl-cmp-selected-size-img
+                  >
+                {%- endif -%}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script src="{{ 'luggage-compare.js' | asset_url }}" defer></script>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Luggage Compare",
+  "tag": "section",
+  "class": "wl-luggage-compare-section",
+  "settings": [
+    {
+      "type": "text",
+      "id": "eyebrow",
+      "label": "Eyebrow",
+      "default": "COMPARE"
+    },
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "default": "Wish to Compare your Luggage?"
+    },
+    {
+      "type": "collection",
+      "id": "compare_collection",
+      "label": "Luggage collection for comparison",
+      "info": "Used to populate comparison dropdown options with luggage products only."
+    },
+    {
+      "type": "product",
+      "id": "default_compare_product",
+      "label": "Default comparison luggage product (optional)"
+    }
+  ],
+  "presets": [
+    {
+      "name": "Luggage Compare"
+    }
+  ]
+}
+{% endschema %}

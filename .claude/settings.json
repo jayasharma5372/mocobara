@@ -1,0 +1,20 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "file=$(echo \"$CLAUDE_TOOL_INPUT\" | jq -r '.file_path // empty') && [[ \"$file\" == *.liquid ]] && shopify theme check \"$file\" --fail-level error 2>&1 | tail -30 || true"
+          }
+        ]
+      }
+    ]
+  },
+  "enabledPlugins": {
+    "shopify-theme-standards@shopify-standards": true,
+    "shopify-theme-toolkit@my-plugins": true,
+    "shopify-theme-toolkit@shopify-standards": true
+  }
+}

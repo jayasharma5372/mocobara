@@ -1,0 +1,40 @@
+{%- if product.metafields.custom.enable_luggage_pdp.value == true -%}
+  <section
+    class="wl-recent"
+    data-wl-recent-section
+    data-wl-nav-auto-expand="true"
+    data-current-handle="{{ product.handle | escape }}"
+    hidden
+  >
+    {%- if section.settings.heading != blank -%}
+      <h2 class="mb-8 text-center text-2xl font-medium tracking-tight text-foreground lg:text-3xl">
+        {{ section.settings.heading }}
+      </h2>
+    {%- endif -%}
+
+    <div data-wl-recent-container></div>
+  </section>
+
+  <script src="{{ 'luggage-recently-viewed.js' | asset_url }}" defer></script>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Luggage Recently Viewed",
+  "tag": "section",
+  "class": "wl-luggage-recent-section",
+  "settings": [
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "default": "Recently Viewed"
+    }
+  ],
+  "presets": [
+    {
+      "name": "Luggage Recently Viewed"
+    }
+  ]
+}
+{% endschema %}

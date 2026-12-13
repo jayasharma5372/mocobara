@@ -1,0 +1,235 @@
+{%- liquid
+  assign should_render = true
+  if template.name == 'product' and product.metafields.custom.enable_luggage_pdp.value != true
+    assign should_render = false
+  endif
+-%}
+
+{%- if should_render and section.blocks.size > 0 -%}
+  {{ 'splide-core.min.css' | asset_url | stylesheet_tag }}
+
+  <section
+    class="wl-slider"
+    data-wl-splide-section
+    data-section-id="{{ section.id }}"
+    data-wl-nav-auto-expand="false"
+  >
+    <div class="wl-slider__grid">
+      {%- comment -%} Left Column (Desktop) / Bottom (Mobile): Synchronized Text Splide + Counter + Controls {%- endcomment -%}
+      <div class="wl-slider__content-col">
+        <p class="wl-slider__counter" data-wl-slider-counter>
+          1/{{ section.blocks.size }}
+        </p>
+
+        <div class="splide" data-wl-text-splide aria-label="Feature details">
+          <div class="splide__track">
+            <ul class="splide__list">
+              {%- for block in section.blocks -%}
+                <li class="splide__slide" {{ block.shopify_attributes }}>
+                  {%- if block.settings.heading != blank -%}
+                    <h2 class="wl-slider__heading">{{ block.settings.heading }}</h2>
+                  {%- endif -%}
+                  {%- if block.settings.description != blank -%}
+                    <p class="wl-slider__desc">{{ block.settings.description }}</p>
+                  {%- endif -%}
+                  {%- if block.settings.button_text != blank and block.settings.button_link != blank -%}
+                    <a
+                      href="{{ block.settings.button_link }}"
+                      class="mb-6 inline-flex items-center justify-center rounded border border-foreground px-5 py-2.5 text-xs font-semibold uppercase tracking-wider text-foreground transition-colors hover:bg-foreground hover:text-background"
+                    >
+                      {{ block.settings.button_text }}
+                    </a>
+                  {%- endif -%}
+                </li>
+              {%- endfor -%}
+            </ul>
+          </div>
+        </div>
+
+        <div class="wl-slider__controls">
+          <button
+            type="button"
+            class="wl-slider__arrow"
+            data-wl-slider-prev
+            aria-label="Previous slide"
+          >
+            {% render 'icon-chevron-left', size: 15 %}
+          </button>
+
+          <div class="wl-slider__dots" data-wl-slider-dots role="tablist" aria-label="Slide pagination">
+            {%- for block in section.blocks -%}
+              <button
+                type="button"
+                class="wl-slider__dot{% if forloop.first %} is-active{% endif %}"
+                data-wl-slider-dot="{{ forloop.index0 }}"
+                aria-label="Go to slide {{ forloop.index }}"
+                aria-selected="{% if forloop.first %}true{% else %}false{% endif %}"
+              ></button>
+            {%- endfor -%}
+          </div>
+
+          <button
+            type="button"
+            class="wl-slider__arrow"
+            data-wl-slider-next
+            aria-label="Next slide"
+          >
+            {% render 'icon-chevron-right', size: 15 %}
+          </button>
+        </div>
+      </div>
+
+      {%- comment -%} Right Column (Desktop) / Top (Mobile): Synchronized Image Splide {%- endcomment -%}
+      <div class="wl-slider__media-col">
+        <div class="splide" data-wl-image-splide aria-label="Feature images">
+          <div class="splide__track">
+            <ul class="splide__list">
+              {%- for block in section.blocks -%}
+                <li
+                  class="splide__slide overflow-hidden"
+                  style="background-color: {{ block.settings.image_bg_color | default: '#ffd000' }};"
+                >
+                  {%- if block.settings.image != blank -%}
+                    <img
+                      src="{{ block.settings.image | image_url: width: 1200 }}"
+                      alt="{{ block.settings.image.alt | default: block.settings.heading | escape }}"
+                      width="{{ block.settings.image.width | default: 1000 }}"
+                      height="{{ block.settings.image.height | default: 800 }}"
+                      loading="{% if forloop.first %}eager{% else %}lazy{% endif %}"
+                      class="aspect-[4/3.2] w-full object-cover"
+                    >
+                  {%- else -%}
+                    <div class="flex aspect-[4/3.2] w-full items-center justify-center text-foreground/40">
+                      {% render 'icon-luggage', size: 64 %}
+                    </div>
+                  {%- endif -%}
+                </li>
+              {%- endfor -%}
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script src="{{ 'splide.min.js' | asset_url }}" defer></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      if (typeof Splide === 'undefined') return;
+
+      document.querySelectorAll('[data-wl-splide-section]').forEach((sectionEl) => {
+        const imageEl = sectionEl.querySelector('[data-wl-image-splide]');
+        const textEl = sectionEl.querySelector('[data-wl-text-splide]');
+        if (!imageEl || !textEl) return;
+
+        const counterEl = sectionEl.querySelector('[data-wl-slider-counter]');
+        const prevBtn = sectionEl.querySelector('[data-wl-slider-prev]');
+        const nextBtn = sectionEl.querySelector('[data-wl-slider-next]');
+        const dotBtns = [...sectionEl.querySelectorAll('[data-wl-slider-dot]')];
+        const total = dotBtns.length;
+
+        const imageSplide = new Splide(imageEl, {
+          type: 'slide',
+          rewind: true,
+          perPage: 1,
+          arrows: false,
+          pagination: false,
+          speed: 450,
+          easing: 'cubic-bezier(0.25, 1, 0.5, 1)',
+        });
+
+        const textSplide = new Splide(textEl, {
+          type: 'fade',
+          rewind: true,
+          perPage: 1,
+          arrows: false,
+          pagination: false,
+          drag: false,
+          speed: 350,
+        });
+
+        const syncControls = (newIndex) => {
+          if (counterEl) counterEl.textContent = `${newIndex + 1}/${total}`;
+          dotBtns.forEach((dot, idx) => {
+            const active = idx === newIndex;
+            dot.classList.toggle('is-active', active);
+            dot.setAttribute('aria-selected', active ? 'true' : 'false');
+          });
+        };
+
+        imageSplide.on('move', (newIndex) => {
+          syncControls(newIndex);
+        });
+
+        imageSplide.sync(textSplide);
+        imageSplide.mount();
+        textSplide.mount();
+
+        prevBtn?.addEventListener('click', () => imageSplide.go('<'));
+        nextBtn?.addEventListener('click', () => imageSplide.go('>'));
+        dotBtns.forEach((dot, idx) => {
+          dot.addEventListener('click', () => imageSplide.go(idx));
+        });
+      });
+    });
+  </script>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Luggage Splide Slider",
+  "tag": "section",
+  "class": "wl-luggage-splide-section",
+  "settings": [],
+  "blocks": [
+    {
+      "type": "slide",
+      "name": "Feature slide",
+      "settings": [
+        {
+          "type": "text",
+          "id": "heading",
+          "label": "Heading",
+          "default": "Aviation-grade telescope handle"
+        },
+        {
+          "type": "textarea",
+          "id": "description",
+          "label": "Description",
+          "default": "This rock-steady handle guarantees super smooth strolls."
+        },
+        {
+          "type": "image_picker",
+          "id": "image",
+          "label": "Slide image"
+        },
+        {
+          "type": "color",
+          "id": "image_bg_color",
+          "label": "Image background color",
+          "default": "#ffd000"
+        },
+        {
+          "type": "text",
+          "id": "button_text",
+          "label": "Optional button text"
+        },
+        {
+          "type": "url",
+          "id": "button_link",
+          "label": "Optional button link"
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Luggage Splide Slider",
+      "blocks": [
+        { "type": "slide", "settings": { "heading": "Aviation-grade telescope handle", "description": "This rock-steady handle guarantees super smooth strolls." } },
+        { "type": "slide", "settings": { "heading": "360° silent Hinomoto wheels", "description": "Effortless gliding across every airport terminal." } }
+      ]
+    }
+  ]
+}
+{% endschema %}
