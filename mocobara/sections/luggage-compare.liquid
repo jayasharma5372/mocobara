@@ -1,4 +1,12 @@
-{%- if product.metafields.custom.enable_luggage_pdp.value == true -%}
+{%- liquid
+  assign is_luggage_pdp = false
+  if product.metafields.custom.enable_luggage_pdp.value == true
+    assign is_luggage_pdp = true
+  elsif product.metafields.custom.luggage_product_type.value != blank and product.metafields.custom.enable_luggage_pdp.value != false
+    assign is_luggage_pdp = true
+  endif
+-%}
+{%- if is_luggage_pdp -%}
   {%- liquid
     assign current_variant = product.selected_or_first_available_variant
     assign compare_collection = collections[section.settings.compare_collection]
@@ -6,7 +14,13 @@
 
     if default_compare == blank and compare_collection != blank
       for col_prod in compare_collection.products limit: 12
-        if col_prod.id != product.id and col_prod.metafields.custom.enable_luggage_pdp.value == true
+        assign col_is_luggage = false
+        if col_prod.metafields.custom.enable_luggage_pdp.value == true
+          assign col_is_luggage = true
+        elsif col_prod.metafields.custom.luggage_product_type.value != blank and col_prod.metafields.custom.enable_luggage_pdp.value != false
+          assign col_is_luggage = true
+        endif
+        if col_prod.id != product.id and col_is_luggage
           assign default_compare = col_prod
           break
         endif

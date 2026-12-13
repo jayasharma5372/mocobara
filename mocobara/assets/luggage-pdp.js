@@ -71,10 +71,12 @@ document.addEventListener('DOMContentLoaded', () => {
   const comparePriceEl = section.querySelector('[data-wl-compare-price]');
   const installmentEl = section.querySelector('[data-wl-installment-price]');
   const tabBtns = [...section.querySelectorAll('[data-wl-tab]')];
+  const personalizeTabBtn = section.querySelector('[data-wl-tab="personalize"]');
   const personalizePanel = section.querySelector('[data-wl-personalize-panel]');
   const personalizeInput = section.querySelector('[data-wl-personalize-input]');
   const personalizeCounter = section.querySelector('[data-wl-personalize-counter]');
   const personalizeClear = section.querySelector('[data-wl-personalize-clear]');
+  const personalizeHint = section.querySelector('[data-wl-personalize-hint]');
   const personalizeError = section.querySelector('[data-wl-personalize-error]');
   const personalizeCta = section.querySelector('[data-wl-personalize-cta]');
   const personalizeCtaLabel = section.querySelector('[data-wl-personalize-cta-label]');
@@ -388,6 +390,23 @@ document.addEventListener('DOMContentLoaded', () => {
     );
   };
 
+  const syncPersonalizeProductState = (prod) => {
+    const enabled = prod?.enable_personalisation !== false;
+    if (personalizeTabBtn) personalizeTabBtn.hidden = !enabled;
+    if (personalizeCta) personalizeCta.hidden = !enabled;
+
+    const fee = Number(prod?.engraving_price) || 400;
+    if (personalizeHint) {
+      personalizeHint.textContent = `Live preview shown directly on the black luggage tag. Max 7 characters. (+\u20B9${fee} for personalisation)`;
+    }
+
+    if (!enabled) {
+      if (personalizeInput) personalizeInput.value = '';
+      if (personalizePanel) personalizePanel.hidden = true;
+      syncPersonalizeUI();
+    }
+  };
+
   const selectProduct = (newProductId) => {
     const nextProd = productsById.get(Number(newProductId));
     if (!nextProd || Number(nextProd.id) === Number(state.activeProduct.id)) return;
@@ -411,6 +430,7 @@ document.addEventListener('DOMContentLoaded', () => {
     renderCoverSection(nextProd);
     renderSwatches();
     renderPriceAndAvailability();
+    syncPersonalizeProductState(nextProd);
     renderGallery();
     notifyCompareSection();
   };
@@ -660,7 +680,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (event) event.preventDefault();
     if (!state.activeVariant?.available) return;
 
-    const raw = personalizeInput ? personalizeInput.value : '';
+    const engravingAllowed = state.activeProduct.enable_personalisation !== false;
+    const raw = engravingAllowed && personalizeInput ? personalizeInput.value : '';
     const cleanEngraving = raw.trim().toUpperCase();
 
     if (raw.length > 0 && cleanEngraving.length === 0) {
@@ -687,25 +708,22 @@ document.addEventListener('DOMContentLoaded', () => {
       cartDrawer?.open();
       CartStore.addPending();
 
-      const res = await window.EngravingCartSync.addLuggageItem({
-        variantId: state.activeVariant.id,
-        quantity: 1,
-        engravingText: cleanEngraving,
-        pieceCount: state.activeProduct.piece_count || 1,
-        sections,
-      });
-
-      if (drawerSectionId && res.sectionsHtml?.[drawerSectionId] && cartDrawer) {
-        cartDrawer._morphSection(res.sectionsHtml[drawerSectionId]);
+      const fd = new FormData();
+      fd.append('id', String(state.activeVariant.id));
+      fd.append('quantity', '1');
+      if (cleanEngraving.length > 0) {
+        const engravingPrice = Number(state.activeProduct.engraving_price) || 400;
+        fd.append('properties[Engraving Text]', cleanEngraving);
+        fd.append('properties[Engraving Price]', String(engravingPrice));
       }
 
-      CartStore.addConfirm(res.cart);
-
-      if (res.tierMissing && cartDrawer) {
-        cartDrawer.showError(
-          'Engraving fee tier for 4+ pieces is not yet configured in Theme Settings > Luggage Engraving.'
-        );
+      const addRes = await CartAPI.add(fd, sections);
+      if (drawerSectionId && addRes.sections?.[drawerSectionId] && cartDrawer) {
+        cartDrawer._morphSection(addRes.sections[drawerSectionId]);
       }
+
+      const cartData = await CartAPI.get();
+      CartStore.addConfirm(cartData);
     } catch (error) {
       CartStore.addRollback();
       const message = error?.description || error?.message || 'Unable to add item to cart.';
@@ -722,7 +740,8 @@ document.addEventListener('DOMContentLoaded', () => {
   atcForm?.addEventListener('submit', handleAddToCart);
   mobileAtcBtn?.addEventListener('click', handleAddToCart);
 
-  // Initial tag overlay & compare sync
+  // Initial personalization state, tag overlay & compare sync
+  syncPersonalizeProductState(state.activeProduct);
   renderTagOverlays();
   notifyCompareSection();
 

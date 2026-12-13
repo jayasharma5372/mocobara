@@ -4,9 +4,17 @@
   external_dimensions, size_guide_image).
 {%- endcomment -%}
 {%- if product != blank -%}
+  {%- liquid
+    assign is_luggage_pdp = false
+    if product.metafields.custom.enable_luggage_pdp.value == true
+      assign is_luggage_pdp = true
+    elsif product.metafields.custom.luggage_product_type.value != blank and product.metafields.custom.enable_luggage_pdp.value != false
+      assign is_luggage_pdp = true
+    endif
+  -%}
   <script type="application/json" data-wl-compare-product-payload>
     {
-      "enable_luggage_pdp": {{ product.metafields.custom.enable_luggage_pdp.value | default: false | json }},
+      "enable_luggage_pdp": {{ is_luggage_pdp | json }},
       "product": {% render 'wl-luggage-product-json', item_product: product %}
     }
   </script>

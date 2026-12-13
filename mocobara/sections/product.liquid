@@ -1,4 +1,12 @@
-{%- unless product.metafields.custom.enable_luggage_pdp.value == true -%}
+{%- liquid
+  assign is_luggage_pdp = false
+  if product.metafields.custom.enable_luggage_pdp.value == true
+    assign is_luggage_pdp = true
+  elsif product.metafields.custom.luggage_product_type.value != blank and product.metafields.custom.enable_luggage_pdp.value != false
+    assign is_luggage_pdp = true
+  endif
+-%}
+{%- unless is_luggage_pdp -%}
 {%- liquid
   assign current_variant = product.selected_or_first_available_variant
 -%}
