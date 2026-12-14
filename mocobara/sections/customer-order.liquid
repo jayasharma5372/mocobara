@@ -47,8 +47,17 @@
                     <p class="mt-0.5 text-xs text-muted">{{ clean_order_variant }}</p>
                   {%- endif -%}
                 {%- endif -%}
-                {%- assign property_size = line_item.properties | size -%}
-                {%- if property_size > 0 -%}
+                {%- liquid
+                  assign has_visible_properties = false
+                  for property in line_item.properties
+                    assign property_first_char = property.first | slice: 0
+                    unless property_first_char == '_' or property.last == blank
+                      assign has_visible_properties = true
+                      break
+                    endunless
+                  endfor
+                -%}
+                {%- if has_visible_properties -%}
                   <dl class="mt-1 space-y-0.5 text-xs text-muted">
                     {%- for property in line_item.properties -%}
                       {%- assign property_first_char = property.first | slice: 0 -%}

@@ -20,6 +20,15 @@
   if item.original_price > item.final_price
     assign has_compare_price = true
   endif
+
+  assign has_visible_properties = false
+  for property in item.properties
+    assign property_first_char = property.first | slice: 0
+    unless property_first_char == '_' or property.last == blank
+      assign has_visible_properties = true
+      break
+    endunless
+  endfor
 -%}
 
 <div
@@ -58,7 +67,7 @@
         {%- endif -%}
       {%- endunless -%}
 
-      {%- if item.properties.size > 0 -%}
+      {%- if has_visible_properties -%}
         <dl class="mt-1 space-y-0.5 text-xs text-muted">
           {%- for property in item.properties -%}
             {%- assign property_first_char = property.first | slice: 0 -%}
