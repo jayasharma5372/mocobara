@@ -462,6 +462,8 @@
   transform: translate(-50%, -50%) rotate(var(--wl-tag-rotate, 0deg));
   top: var(--wl-tag-top, 43%);
   left: var(--wl-tag-left, 66%);
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
   font-family: 'Work Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
   font-size: clamp(9px, var(--wl-tag-size, 1.05vw), 16px);
   font-weight: 600;
@@ -1427,5 +1429,336 @@
   .wl-recent__grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 16px;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   11. Full-Screen Personalise Modal (Desktop Split + Mobile Zoomed Sheet)
+   -------------------------------------------------------------------------- */
+.wl-pmodal[hidden] {
+  display: none !important;
+}
+
+.wl-pmodal {
+  position: fixed;
+  inset: 0;
+  z-index: 1050;
+  background-color: #f4f4f4;
+  color: #111111;
+}
+
+.wl-pmodal__shell {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.wl-pmodal__canvas {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  background-color: #f4f4f4;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  overflow: hidden;
+}
+
+.wl-pmodal__topbar {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  z-index: 5;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.wl-pmodal__back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 6px;
+  background-color: rgba(255, 255, 255, 0.9);
+  border: 1px solid rgba(17, 17, 17, 0.1);
+  color: #111111;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.wl-pmodal__meta {
+  display: none;
+}
+
+.wl-pmodal__title {
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.25;
+  color: #111111;
+}
+
+.wl-pmodal__price-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 3px;
+  font-size: 13px;
+}
+
+.wl-pmodal__price {
+  font-weight: 700;
+  color: #111111;
+}
+
+.wl-pmodal__compare {
+  color: #9ca3af;
+  text-decoration: line-through;
+}
+
+.wl-pmodal__stage {
+  position: relative;
+  aspect-ratio: 562 / 812;
+  container-type: inline-size;
+  width: clamp(320px, 145vw, 620px);
+  height: auto;
+  margin-right: -12vw;
+  margin-top: min(2vh, 14px);
+  flex-shrink: 0;
+  user-select: none;
+}
+
+.wl-pmodal__img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+}
+
+.wl-pmodal__tag-box {
+  position: absolute;
+  top: 10.8%;
+  left: 71.2%;
+  width: 12.9%;
+  height: 17.6%;
+  padding: 4% 6%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+
+.wl-pmodal__tag-text {
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  white-space: nowrap;
+  max-width: 100%;
+  max-height: 100%;
+  overflow: hidden;
+  font-family: 'Work Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  font-size: clamp(9px, 3.6cqw, 19px);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  line-height: 1;
+  text-transform: uppercase;
+  color: #f3f4f6;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.9);
+  user-select: none;
+}
+
+.wl-pmodal__tag-text.is-long {
+  font-size: clamp(8px, 2.95cqw, 15px);
+  letter-spacing: 0.1em;
+}
+
+.wl-pmodal__sidebar {
+  width: 100%;
+  background-color: #ffffff;
+  border-radius: 18px 18px 0 0;
+  padding: 22px 16px 20px;
+  box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.08);
+  flex-shrink: 0;
+  z-index: 6;
+}
+
+.wl-pmodal__sidebar-head {
+  display: none;
+}
+
+.wl-pmodal__sidebar-body {
+  padding: 0 0 16px;
+}
+
+.wl-pmodal__field {
+  position: relative;
+}
+
+.wl-pmodal__field-label {
+  position: absolute;
+  top: -8px;
+  left: 12px;
+  background-color: #ffffff;
+  padding: 0 5px;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.2;
+  color: #111111;
+  z-index: 1;
+}
+
+.wl-pmodal__input-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 14px;
+  border: 1px solid #bdbdbd;
+  border-radius: 4px;
+  background-color: #ffffff;
+  transition: border-color 0.15s ease;
+}
+
+.wl-pmodal__input-box:focus-within {
+  border-color: #111111;
+}
+
+.wl-pmodal__input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #111111;
+}
+
+.wl-pmodal__input::placeholder {
+  text-transform: none;
+  letter-spacing: normal;
+  font-weight: 400;
+  color: #9ca3af;
+}
+
+.wl-pmodal__counter {
+  font-size: 13px;
+  font-weight: 500;
+  color: #6b7280;
+  flex-shrink: 0;
+}
+
+.wl-pmodal__actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.wl-pmodal__btn-clear,
+.wl-pmodal__btn-apply {
+  height: 46px;
+  border-radius: 2px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.wl-pmodal__btn-clear {
+  border: 1px solid #181818;
+  background-color: #ffffff;
+  color: #181818;
+}
+
+.wl-pmodal__btn-clear:hover {
+  background-color: #f3f4f6;
+}
+
+.wl-pmodal__btn-apply {
+  border: 1px solid #181818;
+  background-color: #181818;
+  color: #ffffff;
+}
+
+.wl-pmodal__btn-apply:hover {
+  background-color: #000000;
+}
+
+@media (min-width: 1024px) {
+  .wl-pmodal__shell {
+    flex-direction: row;
+  }
+
+  .wl-pmodal__canvas {
+    align-items: center;
+    justify-content: center;
+    padding: 76px 36px 36px;
+  }
+
+  .wl-pmodal__topbar {
+    top: 24px;
+    left: 28px;
+    gap: 14px;
+  }
+
+  .wl-pmodal__back {
+    width: 32px;
+    height: 32px;
+    border: none;
+    background-color: transparent;
+  }
+
+  .wl-pmodal__meta {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .wl-pmodal__stage {
+    width: min(46vw, calc(74vh * 562 / 812), 430px);
+    margin: 0;
+  }
+
+  .wl-pmodal__sidebar {
+    width: 420px;
+    height: 100%;
+    border-radius: 0;
+    border-left: 1px solid #e5e7eb;
+    padding: 0;
+    box-shadow: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .wl-pmodal__sidebar-head {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px 24px;
+    border-bottom: 1px solid #ececec;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #111111;
+  }
+
+  .wl-pmodal__sidebar-body {
+    flex: 1;
+    padding: 28px 24px;
+  }
+
+  .wl-pmodal__actions {
+    padding: 20px 24px 28px;
   }
 }

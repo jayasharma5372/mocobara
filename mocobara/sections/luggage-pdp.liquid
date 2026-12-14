@@ -346,40 +346,6 @@
           {%- endif -%}
         </div>
 
-        {%- comment -%} 6.2 Inline Personalization Panel (same PDP, zero URL changes) {%- endcomment -%}
-        <div class="wl-personalize__panel" data-wl-personalize-panel hidden>
-          <div class="wl-personalize__header">
-            <label for="wl-personalize-input-{{ section.id }}" class="wl-personalize__label">
-              Personalise Luggage Tag
-            </label>
-            <span class="wl-personalize__counter" data-wl-personalize-counter>0/7</span>
-          </div>
-          <div class="wl-personalize__input-row">
-            <input
-              type="text"
-              id="wl-personalize-input-{{ section.id }}"
-              class="wl-personalize__input"
-              maxlength="7"
-              autocomplete="off"
-              spellcheck="false"
-              placeholder="ENTER NAME (MAX 7)"
-              data-wl-personalize-input
-            >
-            <button
-              type="button"
-              class="wl-personalize__clear"
-              data-wl-personalize-clear
-              hidden
-            >
-              Clear
-            </button>
-          </div>
-          <p class="wl-personalize__hint" data-wl-personalize-hint>
-            Live preview shown directly on the black luggage tag. Max 7 characters. (+&#8377;{{ default_engraving_price }} for personalisation)
-          </p>
-          <p class="wl-personalize__error" data-wl-personalize-error hidden></p>
-        </div>
-
         {%- comment -%} 7. Luggage Product Selection Options (custom.luggage_option_products) {%- endcomment -%}
         {%- if option_products != blank -%}
           <div class="wl-options__grid" data-wl-luggage-options>
@@ -747,6 +713,121 @@
         </p>
       </div>
     </div>
+    {%- comment -%} Full-Screen Personalise Modal (same PDP, zero URL changes) {%- endcomment -%}
+    {%- liquid
+      assign engraving_preview_url = section.settings.default_engraving_image_url | default: 'https://cdn.shopify.com/s/files/1/0909/7084/9595/files/image_21357.png?v=1797225690'
+      if engraving_preview_url == blank
+        assign engraving_preview_url = 'https://cdn.shopify.com/s/files/1/0909/7084/9595/files/image_21357.png?v=1797225690'
+      endif
+    -%}
+    <div
+      class="wl-pmodal"
+      data-wl-personalize-modal
+      data-default-preview-url="{{ section.settings.default_engraving_image_url | default: 'https://cdn.shopify.com/s/files/1/0909/7084/9595/files/image_21357.png?v=1797225690' | escape }}"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="wl-pmodal-title-{{ section.id }}"
+      hidden
+    >
+      <div class="wl-pmodal__shell">
+        <div class="wl-pmodal__canvas">
+          <div class="wl-pmodal__topbar">
+            <button
+              type="button"
+              class="wl-pmodal__back"
+              data-wl-personalize-close
+              aria-label="Back to product"
+            >
+              {% render 'icon-arrow-left', size: 20 %}
+            </button>
+            <div class="wl-pmodal__meta">
+              <h2 id="wl-pmodal-title-{{ section.id }}" class="wl-pmodal__title" data-wl-pmodal-title>
+                {{ product.title }}
+              </h2>
+              <div class="wl-pmodal__price-row">
+                <span class="wl-pmodal__price" data-wl-pmodal-price>{{ current_variant.price | money }}</span>
+                <s
+                  class="wl-pmodal__compare"
+                  data-wl-pmodal-compare-price
+                  {% unless current_variant.compare_at_price > current_variant.price %}
+                    hidden
+                  {% endunless %}
+                >
+                  {%- if current_variant.compare_at_price > current_variant.price -%}
+                    {{ current_variant.compare_at_price | money }}
+                  {%- endif -%}
+                </s>
+              </div>
+            </div>
+          </div>
+
+          <div class="wl-pmodal__stage">
+            <img
+              src="{{ engraving_preview_url }}"
+              alt="{{ product.title | escape }} Engraving Preview"
+              width="562"
+              height="812"
+              loading="lazy"
+              class="wl-pmodal__img"
+              data-wl-pmodal-img
+            >
+            <div class="wl-pmodal__tag-box" aria-hidden="true">
+              <span class="wl-pmodal__tag-text" data-wl-pmodal-tag-text></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="wl-pmodal__sidebar">
+          <div class="wl-pmodal__sidebar-head">
+            <span>CUSTOMISATIONS</span>
+          </div>
+
+          <div class="wl-pmodal__sidebar-body">
+            <div class="wl-pmodal__field">
+              <label for="wl-personalize-input-{{ section.id }}" class="wl-pmodal__field-label">
+                Add Your Initials
+              </label>
+              <div class="wl-pmodal__input-box">
+                <input
+                  type="text"
+                  id="wl-personalize-input-{{ section.id }}"
+                  class="wl-pmodal__input"
+                  maxlength="7"
+                  autocomplete="off"
+                  spellcheck="false"
+                  placeholder="Enter your Initials"
+                  data-wl-personalize-input
+                >
+                <span class="wl-pmodal__counter" data-wl-personalize-counter>0/7</span>
+              </div>
+            </div>
+
+            <p class="wl-personalize__hint" data-wl-personalize-hint>
+              +&#8377;{{ default_engraving_price }} for personalisation. Personalised products cannot be returned.
+            </p>
+            <p class="wl-personalize__error" data-wl-personalize-error hidden></p>
+          </div>
+
+          <div class="wl-pmodal__actions">
+            <button
+              type="button"
+              class="wl-pmodal__btn-clear"
+              data-wl-personalize-clear
+            >
+              CLEAR
+            </button>
+            <button
+              type="button"
+              class="wl-pmodal__btn-apply"
+              data-wl-personalize-apply
+            >
+              APPLY
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <template data-wl-icon-zoom>{% render 'icon-zoom', size: 15 %}</template>
     <template data-wl-icon-edit>{% render 'icon-edit', size: 10 %}</template>
   </section>
@@ -867,6 +948,12 @@
       "id": "default_tag_color",
       "label": "Engraving preview text color",
       "default": "#e5c158"
+    },
+    {
+      "type": "text",
+      "id": "default_engraving_image_url",
+      "label": "Default engraving preview image URL",
+      "default": "https://cdn.shopify.com/s/files/1/0909/7084/9595/files/image_21357.png?v=1797225690"
     }
   ],
   "blocks": [
