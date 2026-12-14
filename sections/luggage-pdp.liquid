@@ -87,7 +87,6 @@
     data-tag-size="{{ section.settings.default_tag_size }}"
     data-tag-size-mobile="{{ section.settings.default_tag_size_mobile }}"
     data-tag-color="{{ section.settings.default_tag_color }}"
-    data-show-pay-in-4="{{ section.settings.show_pay_in_4 }}"
   >
     {%- comment -%} Preloaded JSON Catalog: current product + all custom.luggage_option_products {%- endcomment -%}
     <script type="application/json" data-wl-luggage-catalog>
@@ -407,19 +406,6 @@
               <p class="wl-pdp__tax-note">{{ section.settings.tax_note }}</p>
             {%- endif -%}
           </div>
-
-          {%- if section.settings.show_pay_in_4 -%}
-            <div class="text-right">
-              <p class="wl-pdp__price-eyebrow">OR PAY IN 4</p>
-              <p class="text-lg font-bold text-foreground">
-                <span data-wl-installment-price>{{ current_variant.price | divided_by: 4 | money }}</span>
-                <span class="text-xs font-medium text-muted">&times; 4</span>
-              </p>
-              {%- if section.settings.installment_note != blank -%}
-                <p class="wl-pdp__tax-note">{{ section.settings.installment_note }}</p>
-              {%- endif -%}
-            </div>
-          {%- endif -%}
         </div>
 
         <button
@@ -850,18 +836,6 @@
       "id": "tax_note",
       "label": "Tax note",
       "default": "Incl. of all taxes"
-    },
-    {
-      "type": "checkbox",
-      "id": "show_pay_in_4",
-      "label": "Show 4-installment estimate",
-      "default": true
-    },
-    {
-      "type": "text",
-      "id": "installment_note",
-      "label": "Installment subtext",
-      "default": "0% interest"
     },
     {
       "type": "checkbox",
