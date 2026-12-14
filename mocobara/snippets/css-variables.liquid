@@ -6,14 +6,80 @@
 {% enddoc %}
 
 {% style %}
-  {{ settings.type_primary_font | font_face: font_display: 'swap' }}
-  {{ settings.type_primary_font | font_modify: 'weight', 'bold' | font_face: font_display: 'swap' }}
-  {{ settings.type_secondary_font | font_face: font_display: 'swap' }}
-  {{ settings.type_secondary_font | font_modify: 'weight', 'bold' | font_face: font_display: 'swap' }}
+  @font-face {
+    font-family: 'Neurial Grotesk';
+    src: url('https://cdn.shopify.com/s/files/1/0909/7084/9595/files/Fontspring-DEMO-neurialgrotesk-light.otf?v=1797233012') format('opentype');
+    font-weight: 300;
+    font-style: normal;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: 'Neurial Grotesk';
+    src: url('https://cdn.shopify.com/s/files/1/0909/7084/9595/files/Fontspring-DEMO-neurialgrotesk-lightitalic.otf?v=1797233012') format('opentype');
+    font-weight: 300;
+    font-style: italic;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: 'Neurial Grotesk';
+    src: url('https://cdn.shopify.com/s/files/1/0909/7084/9595/files/Fontspring-DEMO-neurialgrotesk-regular.otf?v=1797233012') format('opentype');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: 'Neurial Grotesk';
+    src: url('https://cdn.shopify.com/s/files/1/0909/7084/9595/files/Fontspring-DEMO-neurialgrotesk-italic.otf?v=1797233012') format('opentype');
+    font-weight: 400;
+    font-style: italic;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: 'Neurial Grotesk';
+    src: url('https://cdn.shopify.com/s/files/1/0909/7084/9595/files/Fontspring-DEMO-neurialgrotesk-medium.otf?v=1797233012') format('opentype');
+    font-weight: 500;
+    font-style: normal;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: 'Neurial Grotesk';
+    src: url('https://cdn.shopify.com/s/files/1/0909/7084/9595/files/Fontspring-DEMO-neurialgrotesk-mediumitalic.otf?v=1797233012') format('opentype');
+    font-weight: 500;
+    font-style: italic;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: 'Neurial Grotesk';
+    src: url('https://cdn.shopify.com/s/files/1/0909/7084/9595/files/Fontspring-DEMO-neurialgrotesk-bold.otf?v=1797233012') format('opentype');
+    font-weight: 700;
+    font-style: normal;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: 'Neurial Grotesk';
+    src: url('https://cdn.shopify.com/s/files/1/0909/7084/9595/files/Fontspring-DEMO-neurialgrotesk-bolditalic.otf?v=1797233012') format('opentype');
+    font-weight: 700;
+    font-style: italic;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: 'Neurial Grotesk';
+    src: url('https://cdn.shopify.com/s/files/1/0909/7084/9595/files/Fontspring-DEMO-neurialgrotesk-extrabold.otf?v=1797233012') format('opentype');
+    font-weight: 800;
+    font-style: normal;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: 'Neurial Grotesk';
+    src: url('https://cdn.shopify.com/s/files/1/0909/7084/9595/files/Fontspring-DEMO-neurialgrotesk-extrabolditalic.otf?v=1797233011') format('opentype');
+    font-weight: 800;
+    font-style: italic;
+    font-display: swap;
+  }
 
   :root {
-    --font-primary--family: {{ settings.type_primary_font.family }}, {{ settings.type_primary_font.fallback_families }};
-    --font-secondary--family: {{ settings.type_secondary_font.family }}, {{ settings.type_secondary_font.fallback_families }};
+    --font-primary--family: 'Neurial Grotesk', {{ settings.type_primary_font.family }}, {{ settings.type_primary_font.fallback_families }};
+    --font-secondary--family: 'Neurial Grotesk', {{ settings.type_secondary_font.family }}, {{ settings.type_secondary_font.fallback_families }};
 
     /* Primary brand */
     --color-primary: {{ settings.color_primary | color_extract: 'red' }} {{ settings.color_primary | color_extract: 'green' }} {{ settings.color_primary | color_extract: 'blue' }};

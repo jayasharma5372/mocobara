@@ -464,7 +464,7 @@
   left: var(--wl-tag-left, 66%);
   writing-mode: vertical-rl;
   text-orientation: mixed;
-  font-family: 'Work Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  font-family: 'Neurial Grotesk', var(--font-primary--family, ui-sans-serif, system-ui, -apple-system, sans-serif);
   font-size: clamp(9px, var(--wl-tag-size, 1.05vw), 16px);
   font-weight: 600;
   letter-spacing: 0.12em;
@@ -1560,7 +1560,7 @@
   text-orientation: mixed;
   white-space: nowrap;
   flex-shrink: 0;
-  font-family: 'Work Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  font-family: 'Neurial Grotesk', var(--font-primary--family, ui-sans-serif, system-ui, -apple-system, sans-serif);
   font-size: clamp(11px, 4.2cqw, 20px);
   font-weight: 600;
   letter-spacing: 0.14em;

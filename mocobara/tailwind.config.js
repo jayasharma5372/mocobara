@@ -19,6 +19,7 @@ module.exports = {
     },
     extend: {
       fontFamily: {
+        sans: ['"Neurial Grotesk"', 'var(--font-primary--family)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
         primary: 'var(--font-primary--family)',
         secondary: 'var(--font-secondary--family)',
       },
