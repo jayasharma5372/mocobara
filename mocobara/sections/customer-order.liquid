@@ -53,21 +53,17 @@
                     {%- for property in line_item.properties -%}
                       {%- assign property_first_char = property.first | slice: 0 -%}
                       {%- unless property_first_char == '_' or property.last == blank -%}
-                        <div class="flex gap-1">
-                          <dt>{{ property.first | escape }}:</dt>
-                          <dd>
-                            {%- if property.first == 'Engraving Price' -%}
-                              {%- assign engraving_price_num = property.last | times: 1 -%}
-                              {%- if engraving_price_num > 0 -%}
-                                +{{ engraving_price_num | times: 100 | money }}
-                              {%- else -%}
-                                {{ property.last | escape }}
-                              {%- endif -%}
-                            {%- else -%}
-                              {{ property.last | escape }}
-                            {%- endif -%}
-                          </dd>
-                        </div>
+                        {%- if property.first == 'Engraving Text' -%}
+                          <div class="flex flex-col leading-snug">
+                            <dt>{{ property.first | escape }}:</dt>
+                            <dd>{{ property.last | escape }}</dd>
+                          </div>
+                        {%- else -%}
+                          <div class="flex flex-wrap gap-1 leading-snug">
+                            <dt>{{ property.first | escape }}:</dt>
+                            <dd>{{ property.last | escape }}</dd>
+                          </div>
+                        {%- endif -%}
                       {%- endunless -%}
                     {%- endfor -%}
                   </dl>
