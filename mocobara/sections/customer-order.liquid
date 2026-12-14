@@ -42,7 +42,10 @@
                   {{ line_item.title }}
                 </a>
                 {%- if line_item.variant.title != 'Default Title' -%}
-                  <p class="mt-0.5 text-xs text-muted">{{ line_item.variant.title }}</p>
+                  {%- assign clean_order_variant = line_item.variant.title | remove: ' / With Engraving' | remove: ' / Without Engraving' | remove: ' / With Personalisation' | remove: ' / Without Personalisation' | remove: ' / Yes' | remove: ' / No' | strip -%}
+                  {%- if clean_order_variant != blank -%}
+                    <p class="mt-0.5 text-xs text-muted">{{ clean_order_variant }}</p>
+                  {%- endif -%}
                 {%- endif -%}
                 {%- assign property_size = line_item.properties | size -%}
                 {%- if property_size > 0 -%}

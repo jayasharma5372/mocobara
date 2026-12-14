@@ -52,7 +52,10 @@
       </a>
 
       {%- unless item.variant.title == blank or item.variant.title == 'Default Title' -%}
-        <p class="text-xs text-muted">{{ item.variant.title }}</p>
+        {%- assign clean_variant_title = item.variant.title | remove: ' / With Engraving' | remove: ' / Without Engraving' | remove: ' / With Personalisation' | remove: ' / Without Personalisation' | remove: ' / Yes' | remove: ' / No' | strip -%}
+        {%- if clean_variant_title != blank -%}
+          <p class="text-xs text-muted">{{ clean_variant_title }}</p>
+        {%- endif -%}
       {%- endunless -%}
 
       {%- if item.properties.size > 0 -%}
@@ -60,7 +63,7 @@
           {%- for property in item.properties -%}
             {%- assign property_first_char = property.first | slice: 0 -%}
             {%- unless property_first_char == '_' or property.last == blank -%}
-              <div class="flex gap-1">
+              <div class="flex flex-wrap gap-1">
                 <dt>{{ property.first | escape }}:</dt>
                 <dd>
                   {%- if property.first == 'Engraving Price' -%}

@@ -28,20 +28,53 @@ document.addEventListener('DOMContentLoaded', () => {
 
   if (!state.activeProduct) return;
 
+  function getEngravingOptionIndex(prod) {
+    const options = prod?.options || [];
+    return options.findIndex((opt) => {
+      const name = (opt.name || '').toLowerCase().trim();
+      return name === 'personalisation' || name === 'personalization' || name === 'engraving';
+    });
+  }
+
+  function isEngravedOptionValue(val) {
+    const v = String(val || '').toLowerCase().trim();
+    if (!v) return false;
+    return v === 'yes' || v === 'true' || v.startsWith('with ') || v === 'engraved' || v === 'personalised' || v === 'personalized';
+  }
+
+  const findMatchingVariant = (prod, preferredColorName = null, wantsEngraving = false) => {
+    const variants = prod?.variants || [];
+    const colorIdx = getColorOptionIndex(prod);
+    const engIdx = getEngravingOptionIndex(prod);
+
+    const matchesEng = (v) => (engIdx === -1 ? true : isEngravedOptionValue(v.options?.[engIdx]) === Boolean(wantsEngraving));
+    const matchesColor = (v) => (colorIdx !== -1 && preferredColorName ? v.options?.[colorIdx] === preferredColorName : true);
+
+    return (
+      variants.find((v) => matchesColor(v) && matchesEng(v) && v.available) ||
+      variants.find((v) => matchesColor(v) && matchesEng(v)) ||
+      variants.find((v) => matchesColor(v) && v.available) ||
+      variants.find((v) => matchesColor(v)) ||
+      variants.find((v) => v.available) ||
+      variants[0] ||
+      null
+    );
+  };
+
   const findInitialVariant = (prod, preferredVariantId, preferredColorName = null) => {
     const variants = prod.variants || [];
-    if (preferredVariantId) {
+    const engIdx = getEngravingOptionIndex(prod);
+    if (preferredVariantId && engIdx === -1) {
       const byId = variants.find((v) => Number(v.id) === Number(preferredVariantId));
       if (byId) return byId;
     }
     const colorIdx = getColorOptionIndex(prod);
-    if (preferredColorName && colorIdx !== -1) {
-      const byColorAvail = variants.find((v) => v.options?.[colorIdx] === preferredColorName && v.available);
-      if (byColorAvail) return byColorAvail;
-      const byColor = variants.find((v) => v.options?.[colorIdx] === preferredColorName);
-      if (byColor) return byColor;
+    let targetColor = preferredColorName;
+    if (!targetColor && preferredVariantId && colorIdx !== -1) {
+      const byId = variants.find((v) => Number(v.id) === Number(preferredVariantId));
+      if (byId) targetColor = byId.options?.[colorIdx];
     }
-    return variants.find((v) => v.available) || variants[0] || null;
+    return findMatchingVariant(prod, targetColor, state.engravingRaw.trim().length > 0);
   };
 
   function getColorOptionIndex(prod) {
@@ -477,9 +510,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const colorIdx = getColorOptionIndex(prod);
     if (colorIdx === -1) return;
 
-    const nextVariant =
-      (prod.variants || []).find((v) => v.options?.[colorIdx] === colorValue && v.available) ||
-      (prod.variants || []).find((v) => v.options?.[colorIdx] === colorValue);
+    const nextVariant = findMatchingVariant(prod, colorValue, state.engravingRaw.trim().length > 0);
 
     if (!nextVariant) return;
     state.activeVariant = nextVariant;
@@ -574,6 +605,18 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     if (personalizeCtaLabel) {
       personalizeCtaLabel.textContent = clean ? `PERSONALISED: ${upper}` : 'PERSONALISE';
+    }
+
+    const engIdx = getEngravingOptionIndex(state.activeProduct);
+    if (engIdx !== -1) {
+      const colorIdx = getColorOptionIndex(state.activeProduct);
+      const curColor = colorIdx !== -1 ? state.activeVariant?.options?.[colorIdx] : null;
+      const matched = findMatchingVariant(state.activeProduct, curColor, clean.length > 0);
+      if (matched && Number(matched.id) !== Number(state.activeVariant?.id)) {
+        state.activeVariant = matched;
+        renderPriceAndAvailability();
+        syncPersonalizeModalMeta();
+      }
     }
 
     renderTagOverlays();
@@ -773,16 +816,38 @@ document.addEventListener('DOMContentLoaded', () => {
       cartDrawer?.open();
       CartStore.addPending();
 
-      const fd = new FormData();
-      fd.append('id', String(state.activeVariant.id));
-      fd.append('quantity', '1');
+      const targetVariant = findMatchingVariant(
+        state.activeProduct,
+        getColorOptionIndex(state.activeProduct) !== -1
+          ? state.activeVariant?.options?.[getColorOptionIndex(state.activeProduct)]
+          : null,
+        cleanEngraving.length > 0
+      ) || state.activeVariant;
+
+      const itemPayload = {
+        id: Number(targetVariant.id),
+        quantity: 1,
+      };
       if (cleanEngraving.length > 0) {
         const engravingPrice = Number(state.activeProduct.engraving_price) || 400;
-        fd.append('properties[Engraving Text]', cleanEngraving);
-        fd.append('properties[Engraving Price]', String(engravingPrice));
+        itemPayload.properties = {
+          'Engraving Text': cleanEngraving,
+          'Engraving Price': String(engravingPrice),
+        };
       }
 
-      const addRes = await CartAPI.add(fd, sections);
+      const jsonBody = { items: [itemPayload] };
+      if (sections.length) {
+        jsonBody.sections = sections.join(',');
+        jsonBody.sections_url = window.location.pathname;
+      }
+
+      const addRes = await CartAPI._fetch(`${CartAPI.getRoot()}${CartAPI.routes.add}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(jsonBody),
+      });
+
       if (drawerSectionId && addRes.sections?.[drawerSectionId] && cartDrawer) {
         cartDrawer._morphSection(addRes.sections[drawerSectionId]);
       }
