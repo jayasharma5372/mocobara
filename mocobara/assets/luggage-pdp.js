@@ -537,6 +537,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const closePersonalizeModal = (restoreFocus = true) => {
     if (!personalizeModal || personalizeModal.hidden) return;
+    if (personalizeInput) personalizeInput.value = state.engravingRaw;
+    syncModalDraftPreview();
     personalizeModal.hidden = true;
     document.body.classList.remove('overflow-hidden');
     if (state.engravingRaw.trim().length > 0) {
@@ -549,6 +551,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const openPersonalizeInterface = (shouldFocus = true) => {
     if (state.activeProduct?.enable_personalisation === false || !personalizeModal) return;
+    if (personalizeInput) personalizeInput.value = state.engravingRaw;
+    syncModalDraftPreview();
     syncPersonalizeModalMeta();
     setActiveTab('personalize');
     previousPersonalizeFocusEl = document.activeElement;
@@ -578,24 +582,24 @@ document.addEventListener('DOMContentLoaded', () => {
     openPersonalizeInterface(true);
   });
 
-  const syncPersonalizeUI = () => {
+  const syncModalDraftPreview = () => {
     if (!personalizeInput) return;
     if (personalizeInput.value.length > 7) {
       personalizeInput.value = personalizeInput.value.slice(0, 7);
     }
-    state.engravingRaw = personalizeInput.value;
-    const clean = state.engravingRaw.trim();
+    const raw = personalizeInput.value;
+    const clean = raw.trim();
     const upper = clean.toUpperCase();
 
     if (personalizeCounter) {
-      personalizeCounter.textContent = `${state.engravingRaw.length}/7`;
+      personalizeCounter.textContent = `${raw.length}/7`;
     }
     if (personalizeModalTagText) {
       personalizeModalTagText.textContent = upper;
       personalizeModalTagText.classList.toggle('is-long', upper.length >= 6);
     }
     if (personalizeError) {
-      if (state.engravingRaw.length > 0 && clean.length === 0) {
+      if (raw.length > 0 && clean.length === 0) {
         personalizeError.textContent = 'Enter letters or numbers — spaces alone cannot be engraved.';
         personalizeError.hidden = false;
       } else {
@@ -603,15 +607,24 @@ document.addEventListener('DOMContentLoaded', () => {
         personalizeError.hidden = true;
       }
     }
+  };
+
+  const syncPersonalizeUI = () => {
+    if (!personalizeInput) return;
+    syncModalDraftPreview();
+    const clean = personalizeInput.value.trim();
+    const upper = clean.toUpperCase();
+    state.engravingRaw = upper;
+
     if (personalizeCtaLabel) {
-      personalizeCtaLabel.textContent = clean ? `PERSONALISED: ${upper}` : 'PERSONALISE';
+      personalizeCtaLabel.textContent = upper ? `PERSONALISED: ${upper}` : 'PERSONALISE';
     }
 
     const engIdx = getEngravingOptionIndex(state.activeProduct);
     if (engIdx !== -1) {
       const colorIdx = getColorOptionIndex(state.activeProduct);
       const curColor = colorIdx !== -1 ? state.activeVariant?.options?.[colorIdx] : null;
-      const matched = findMatchingVariant(state.activeProduct, curColor, clean.length > 0);
+      const matched = findMatchingVariant(state.activeProduct, curColor, upper.length > 0);
       if (matched && Number(matched.id) !== Number(state.activeVariant?.id)) {
         state.activeVariant = matched;
         renderPriceAndAvailability();
@@ -622,7 +635,7 @@ document.addEventListener('DOMContentLoaded', () => {
     renderTagOverlays();
   };
 
-  personalizeInput?.addEventListener('input', syncPersonalizeUI);
+  personalizeInput?.addEventListener('input', syncModalDraftPreview);
 
   personalizeClear?.addEventListener('click', () => {
     if (!personalizeInput) return;
@@ -789,17 +802,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!state.activeVariant?.available) return;
 
     const engravingAllowed = state.activeProduct.enable_personalisation !== false;
-    const raw = engravingAllowed && personalizeInput ? personalizeInput.value : '';
-    const cleanEngraving = raw.trim().toUpperCase();
-
-    if (raw.length > 0 && cleanEngraving.length === 0) {
-      openPersonalizeInterface(true);
-      if (personalizeError) {
-        personalizeError.textContent = 'Please enter valid engraving text or click Clear before adding to cart.';
-        personalizeError.hidden = false;
-      }
-      return;
-    }
+    const cleanEngraving = engravingAllowed ? state.engravingRaw.trim().toUpperCase() : '';
 
     if (atcError) {
       atcError.hidden = true;
