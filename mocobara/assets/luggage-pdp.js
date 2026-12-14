@@ -102,7 +102,6 @@ document.addEventListener('DOMContentLoaded', () => {
   const optionBtns = [...section.querySelectorAll('[data-wl-option-product]')];
   const priceEl = section.querySelector('[data-wl-price]');
   const comparePriceEl = section.querySelector('[data-wl-compare-price]');
-  const installmentEl = section.querySelector('[data-wl-installment-price]');
   const tabBtns = [...section.querySelectorAll('[data-wl-tab]')];
   const personalizeTabBtn = section.querySelector('[data-wl-tab="personalize"]');
   const personalizeModal = section.querySelector('[data-wl-personalize-modal]');
@@ -401,9 +400,6 @@ document.addEventListener('DOMContentLoaded', () => {
       } else {
         comparePriceEl.hidden = true;
       }
-    }
-    if (installmentEl && v.installment_formatted) {
-      installmentEl.textContent = v.installment_formatted;
     }
 
     if (variantIdInput) variantIdInput.value = String(v.id);
