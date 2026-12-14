@@ -72,10 +72,15 @@ document.addEventListener('DOMContentLoaded', () => {
   const installmentEl = section.querySelector('[data-wl-installment-price]');
   const tabBtns = [...section.querySelectorAll('[data-wl-tab]')];
   const personalizeTabBtn = section.querySelector('[data-wl-tab="personalize"]');
-  const personalizePanel = section.querySelector('[data-wl-personalize-panel]');
+  const personalizeModal = section.querySelector('[data-wl-personalize-modal]');
+  const personalizeModalTitle = section.querySelector('[data-wl-pmodal-title]');
+  const personalizeModalPrice = section.querySelector('[data-wl-pmodal-price]');
+  const personalizeModalCompare = section.querySelector('[data-wl-pmodal-compare-price]');
+  const personalizeModalTagText = section.querySelector('[data-wl-pmodal-tag-text]');
   const personalizeInput = section.querySelector('[data-wl-personalize-input]');
   const personalizeCounter = section.querySelector('[data-wl-personalize-counter]');
   const personalizeClear = section.querySelector('[data-wl-personalize-clear]');
+  const personalizeApply = section.querySelector('[data-wl-personalize-apply]');
   const personalizeHint = section.querySelector('[data-wl-personalize-hint]');
   const personalizeError = section.querySelector('[data-wl-personalize-error]');
   const personalizeCta = section.querySelector('[data-wl-personalize-cta]');
@@ -390,6 +395,25 @@ document.addEventListener('DOMContentLoaded', () => {
     );
   };
 
+  const syncPersonalizeModalMeta = () => {
+    const prod = state.activeProduct;
+    const v = state.activeVariant;
+    if (personalizeModalTitle && prod?.title) {
+      personalizeModalTitle.textContent = prod.title;
+    }
+    if (personalizeModalPrice && v?.price_formatted) {
+      personalizeModalPrice.textContent = v.price_formatted;
+    }
+    if (personalizeModalCompare && v) {
+      if (v.compare_at_price > v.price && v.compare_at_price_formatted) {
+        personalizeModalCompare.textContent = v.compare_at_price_formatted;
+        personalizeModalCompare.hidden = false;
+      } else {
+        personalizeModalCompare.hidden = true;
+      }
+    }
+  };
+
   const syncPersonalizeProductState = (prod) => {
     const enabled = prod?.enable_personalisation !== false;
     if (personalizeTabBtn) personalizeTabBtn.hidden = !enabled;
@@ -397,12 +421,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const fee = Number(prod?.engraving_price) || 400;
     if (personalizeHint) {
-      personalizeHint.textContent = `Live preview shown directly on the black luggage tag. Max 7 characters. (+\u20B9${fee} for personalisation)`;
+      personalizeHint.textContent = `+\u20B9${fee} for personalisation. Personalised products cannot be returned.`;
     }
+
+    syncPersonalizeModalMeta();
 
     if (!enabled) {
       if (personalizeInput) personalizeInput.value = '';
-      if (personalizePanel) personalizePanel.hidden = true;
+      if (personalizeModal && !personalizeModal.hidden) closePersonalizeModal(false);
       syncPersonalizeUI();
     }
   };
@@ -460,6 +486,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     renderSwatches();
     renderPriceAndAvailability();
+    syncPersonalizeModalMeta();
     renderGallery();
     notifyCompareSection();
   });
@@ -475,14 +502,29 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   };
 
+  let previousPersonalizeFocusEl = null;
+
+  const closePersonalizeModal = (restoreFocus = true) => {
+    if (!personalizeModal || personalizeModal.hidden) return;
+    personalizeModal.hidden = true;
+    document.body.classList.remove('overflow-hidden');
+    if (state.engravingRaw.trim().length > 0) {
+      setActiveTab('personalize');
+    } else {
+      setActiveTab('colors');
+    }
+    if (restoreFocus) previousPersonalizeFocusEl?.focus?.();
+  };
+
   const openPersonalizeInterface = (shouldFocus = true) => {
+    if (state.activeProduct?.enable_personalisation === false || !personalizeModal) return;
+    syncPersonalizeModalMeta();
     setActiveTab('personalize');
-    if (personalizePanel) {
-      personalizePanel.hidden = false;
-      if (shouldFocus) {
-        personalizePanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        setTimeout(() => personalizeInput?.focus(), 120);
-      }
+    previousPersonalizeFocusEl = document.activeElement;
+    personalizeModal.hidden = false;
+    document.body.classList.add('overflow-hidden');
+    if (shouldFocus) {
+      setTimeout(() => personalizeInput?.focus(), 60);
     }
   };
 
@@ -491,9 +533,6 @@ document.addEventListener('DOMContentLoaded', () => {
       const tab = btn.dataset.wlTab;
       if (tab === 'colors') {
         setActiveTab('colors');
-        if (personalizePanel && !state.engravingRaw.trim()) {
-          personalizePanel.hidden = true;
-        }
         swatchesEl?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       } else if (tab === 'personalize') {
         openPersonalizeInterface(true);
@@ -515,12 +554,14 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     state.engravingRaw = personalizeInput.value;
     const clean = state.engravingRaw.trim();
+    const upper = clean.toUpperCase();
 
     if (personalizeCounter) {
       personalizeCounter.textContent = `${state.engravingRaw.length}/7`;
     }
-    if (personalizeClear) {
-      personalizeClear.hidden = state.engravingRaw.length === 0;
+    if (personalizeModalTagText) {
+      personalizeModalTagText.textContent = upper;
+      personalizeModalTagText.classList.toggle('is-long', upper.length >= 6);
     }
     if (personalizeError) {
       if (state.engravingRaw.length > 0 && clean.length === 0) {
@@ -532,18 +573,40 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
     if (personalizeCtaLabel) {
-      personalizeCtaLabel.textContent = clean ? `PERSONALISED: ${clean.toUpperCase()}` : 'PERSONALISE';
+      personalizeCtaLabel.textContent = clean ? `PERSONALISED: ${upper}` : 'PERSONALISE';
     }
 
     renderTagOverlays();
   };
 
   personalizeInput?.addEventListener('input', syncPersonalizeUI);
+
   personalizeClear?.addEventListener('click', () => {
     if (!personalizeInput) return;
     personalizeInput.value = '';
     syncPersonalizeUI();
     personalizeInput.focus();
+  });
+
+  personalizeApply?.addEventListener('click', () => {
+    const raw = personalizeInput ? personalizeInput.value : '';
+    const clean = raw.trim();
+    if (raw.length > 0 && clean.length === 0) {
+      if (personalizeError) {
+        personalizeError.textContent = 'Enter letters or numbers — spaces alone cannot be engraved.';
+        personalizeError.hidden = false;
+      }
+      personalizeInput?.focus();
+      return;
+    }
+    syncPersonalizeUI();
+    closePersonalizeModal(true);
+  });
+
+  personalizeModal?.addEventListener('click', (e) => {
+    if (e.target.closest('[data-wl-personalize-close]')) {
+      closePersonalizeModal(true);
+    }
   });
 
   // ---------------------------------------------------------------------------
@@ -635,7 +698,9 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   document.addEventListener('keydown', (e) => {
-    if (lightbox && !lightbox.hidden) {
+    if (personalizeModal && !personalizeModal.hidden && e.key === 'Escape') {
+      closePersonalizeModal(true);
+    } else if (lightbox && !lightbox.hidden) {
       if (e.key === 'Escape') closeLightbox();
       else if (e.key === 'ArrowLeft') lightboxPrev?.click();
       else if (e.key === 'ArrowRight') lightboxNext?.click();
